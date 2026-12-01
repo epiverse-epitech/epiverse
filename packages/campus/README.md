@@ -26,7 +26,7 @@ Sur téléphone : même Wi-Fi que l'ordinateur, puis ouvrir l'adresse « Network
 - `?ecran=creation` : création d'avatar, interface HTML fournie par l'app (`dev/creatorHtml.ts`).
 
 L'interface de création est en HTML (dans l'app : React) et Phaser n'affiche que l'aperçu. Une
-version dessinée dans Phaser a été essayée puis écartée : voir le commit 9d11156.
+version dessinée dans Phaser a été essayée puis écartée : voir le commit 54bd791.
 
 ## Structure
 
