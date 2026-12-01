@@ -13,9 +13,6 @@ export function mountHtmlCreator(parent: HTMLElement): () => void {
   screen.append(preview);
   parent.append(screen);
 
-  // Le jeu n'occupe que la boîte d'aperçu : c'est la mise en page CSS qui décide de sa taille.
-  const game = createCampusGame(preview, { screen: 'creator', look: DEFAULT_LOOK });
-
   const form = createAvatarForm({
     look: DEFAULT_LOOK,
     withName: true,
@@ -27,6 +24,10 @@ export function mountHtmlCreator(parent: HTMLElement): () => void {
   });
   form.setAttribute('aria-label', 'Créer mon avatar');
   screen.append(form);
+
+  // Le jeu n'occupe que la boîte d'aperçu : c'est la mise en page CSS qui décide de sa taille. Il
+  // est créé après le formulaire : au démarrage, Phaser doit mesurer l'aperçu à sa taille finale.
+  const game = createCampusGame(preview, { screen: 'creator', look: DEFAULT_LOOK });
 
   return () => {
     game.destroy();

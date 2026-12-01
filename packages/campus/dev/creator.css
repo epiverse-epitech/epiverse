@@ -12,6 +12,7 @@
 .creator__preview {
   flex: 0 0 36%;
   min-height: 0;
+  min-width: 0; /* paysage : sans lui, le canvas empêche l'aperçu de rétrécir et chasse le formulaire */
 }
 
 .creator__form {
