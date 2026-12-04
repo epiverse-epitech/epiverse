@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import { TextureLoader } from '../assets/TextureLoader';
 import { animationKey, type AvatarState } from './animations';
-import { FEET_Y, FRAME_HEIGHT, type Direction } from './layout';
-import { LAYERS, textureKey, type AvatarLook, type LayerId } from './layers';
+import { AVATAR_SCALE, AVATAR_WIDTH, type Direction } from './layout';
+import { LAYERS, textureName, type AvatarLook, type LayerId } from './layers';
 
 /**
  * Avatar composé de calques : un conteneur qui regroupe une ombre et un sprite par calque.
@@ -21,13 +22,14 @@ export class Avatar extends Phaser.GameObjects.Container {
     this.look = look;
 
     // new … plutôt que scene.add… : l'objet n'est pas posé dans la scène, seulement dans le conteneur.
-    this.add(new Phaser.GameObjects.Ellipse(scene, 0, 0, 18, 6, 0x000000, 0.3)); // ombre au sol
+    this.add(new Phaser.GameObjects.Ellipse(scene, 0, 0, AVATAR_WIDTH + 2, 5, 0x000000, 0.3)); // ombre au sol
 
-    // Ordre d'ajout = ordre d'affichage dans le conteneur : corps, puis tenue, puis cheveux.
+    // Ordre d'ajout = ordre d'affichage dans le conteneur (voir LAYERS).
     const sprites: Partial<Record<LayerId, Phaser.GameObjects.Sprite>> = {};
     for (const layer of LAYERS) {
-      const sprite = new Phaser.GameObjects.Sprite(scene, 0, 0, textureKey(layer, look.parts[layer]));
-      sprite.setOrigin(0.5, FEET_Y / FRAME_HEIGHT); // point d'ancrage : sous les pieds, au milieu
+      const texture = TextureLoader.get(textureName(layer, look.parts[layer]));
+      const sprite = new Phaser.GameObjects.Sprite(scene, 0, 0, texture.key, 'idle/down');
+      sprite.setScale(AVATAR_SCALE);
       this.add(sprite);
       sprites[layer] = sprite;
     }
@@ -37,13 +39,9 @@ export class Avatar extends Phaser.GameObjects.Container {
     this.setLook(look);
   }
 
-  /** Change les variantes et les couleurs, puis relance les animations. */
+  /** Change les variantes, puis relance les animations. */
   setLook(look: AvatarLook): this {
     this.look = look;
-    for (const layer of LAYERS) {
-      // Teinte : chaque pixel gris est multiplié par la couleur (fonctionne uniquement en WebGL).
-      this.sprites[layer].setTint(look.colors[layer]);
-    }
     return this.playAll();
   }
 
@@ -65,6 +63,7 @@ export class Avatar extends Phaser.GameObjects.Container {
   /**
    * Lance la même animation sur tous les calques, dans la même image du jeu : ils démarrent
    * ensemble, ont la même vitesse, et restent donc synchronisés (le bras et la manche bougent ensemble).
+   * Le point d'ancrage (sous les pieds) vient de chaque image de l'atlas : rien à faire ici.
    */
   private playAll(): this {
     for (const layer of LAYERS) {

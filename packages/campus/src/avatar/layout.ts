@@ -1,25 +1,34 @@
-// Disposition des feuilles de sprites de l'avatar. Un vrai pack de graphismes devra suivre la même
-// disposition, ou on adaptera ces constantes : c'est le seul endroit à modifier.
+// Mesures et directions de l'avatar. Les images viennent du registre de textures
+// (src/assets/TextureLoader.ts) : chaque image y porte son point d'ancrage (sous les pieds), et
+// chaque atlas donne la taille de la silhouette, mesurée par scripts/build-atlases.mjs.
+import { TextureLoader } from '../assets/TextureLoader';
+import { DEFAULT_LOOK, textureName } from './layers';
 
-/** Directions, dans le vocabulaire de position.direction du schéma MongoDB. Ordre = ordre des lignes. */
-export const DIRECTIONS = ['down', 'left', 'right', 'up'] as const;
+/**
+ * Directions de l'avatar, dans le sens inverse des aiguilles d'une montre à partir du sud.
+ * Cet ordre sert aux calculs d'angle. Les noms sont ceux des images des atlas (idle/down…).
+ * Le schéma MongoDB (position.direction) n'en connaît que 4 (up, down, left, right) : à la
+ * sauvegarde de la position, il faudra étendre l'énumération ou arrondir les diagonales.
+ */
+export const DIRECTIONS = ['down', 'down-right', 'right', 'up-right', 'up', 'up-left', 'left', 'down-left'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
-/** Ordre pour faire tourner l'avatar sur lui-même : face, gauche, dos, droite. */
-export const TURN_AROUND: readonly Direction[] = ['down', 'left', 'up', 'right'];
+/** Ordre pour faire tourner l'avatar sur lui-même : face, puis vers la gauche, dos, droite. */
+export const TURN_AROUND: readonly Direction[] = ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right', 'down-right'];
+/** Durée de chaque direction quand l'avatar tourne sur lui-même : environ un cycle de marche. */
+export const TURN_STEP_MS = 800;
+/** Images par seconde de la marche. */
+export const WALK_FRAME_RATE = 10;
 
-/** Taille d'une image (frame) en pixels : un personnage tient sur une tuile de 32 px de large. */
-export const FRAME_WIDTH = 32;
-export const FRAME_HEIGHT = 48;
-/** Hauteur des pieds dans l'image : le point qui touche le sol. */
-export const FEET_Y = 44;
+/**
+ * Échelle d'affichage du dessin dans le monde (tuiles de 32 px). Au zoom de jeu (×2), un pixel du
+ * dessin couvre 2 × AVATAR_SCALE pixels de l'écran : une valeur entière garde des pixels réguliers.
+ */
+export const AVATAR_SCALE = 0.75;
 
-/** Colonnes d'une ligne : 2 images au repos, puis 4 images de marche. */
-export const IDLE_COLUMNS = [0, 1];
-export const WALK_COLUMNS = [2, 3, 4, 5];
-export const COLUMNS = 6;
-
-/** Numéro d'une image dans la feuille : Phaser les numérote de gauche à droite, ligne par ligne. */
-export function frameIndex(direction: Direction, column: number): number {
-  return DIRECTIONS.indexOf(direction) * COLUMNS + column;
-}
+/** Silhouette de l'avatar dans le monde (en pixels du monde), mesurée par le script sur le dessin. */
+const silhouette = TextureLoader.get(textureName('body', DEFAULT_LOOK.parts.body)).silhouette;
+export const AVATAR_WIDTH = silhouette.width * AVATAR_SCALE;
+export const AVATAR_HEIGHT = silhouette.height * AVATAR_SCALE;
+/** Hauteur du milieu du corps au-dessus des pieds : c'est ce point que la caméra vise. */
+export const BODY_CENTER = Math.round(AVATAR_HEIGHT / 2);

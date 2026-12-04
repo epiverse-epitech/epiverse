@@ -1,23 +1,12 @@
 // Formulaire HTML de l'avatar, partagé par l'écran de création et la cabine d'essayage.
 // Il joue le rôle de l'app : il se construit à partir du catalogue exporté par le module.
 // Dans l'app Expo, ce seront des composants React Native, avec la même logique.
-import {
-  COLOR_OPTIONS,
-  PART_OPTIONS,
-  PRESETS,
-  copyLook,
-  sameLook,
-  type AvatarLook,
-  type LayerId,
-} from '../src';
+import { LAYERS, PART_OPTIONS, PRESETS, copyLook, sameLook, type AvatarLook, type LayerId } from '../src';
 
-const SECTIONS: ReadonlyArray<readonly [LayerId, string]> = [
-  ['hair', 'Cheveux'],
-  ['outfit', 'Tenue'],
-  ['body', 'Peau'],
-];
+const TITLES: Record<LayerId, string> = { body: 'Silhouette' };
 
-const toCss = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
+/** Calques où il y a un choix à faire : les autres n'ont pas de section dans le formulaire. */
+const SECTIONS = LAYERS.filter((layer) => PART_OPTIONS[layer].length > 1);
 
 export interface AvatarFormOptions {
   look: AvatarLook;
@@ -36,14 +25,18 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
   const form = document.createElement('form');
   form.className = 'creator__form';
   // Les libellés viennent de notre catalogue (pas de l'utilisateur) : on peut les injecter en HTML.
-  // Les pastilles sont de vrais boutons radio : flèches pour changer, Tab pour passer au groupe suivant.
+  // Les choix sont de vrais boutons radio : flèches pour changer, Tab pour passer au groupe suivant.
   form.innerHTML = `
-    <fieldset>
-      <legend>Modèles</legend>
-      <div class="row">
-        ${PRESETS.map((p) => `<button type="button" data-preset="${p.id}">${p.label}</button>`).join('')}
-      </div>
-    </fieldset>
+    ${
+      PRESETS.length > 1
+        ? `<fieldset>
+            <legend>Modèles</legend>
+            <div class="row">
+              ${PRESETS.map((p) => `<button type="button" data-preset="${p.id}">${p.label}</button>`).join('')}
+            </div>
+          </fieldset>`
+        : ''
+    }
     ${
       options.withName
         ? `<label class="field">
@@ -53,18 +46,11 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
         : ''
     }
     ${SECTIONS.map(
-      ([layer, title]) => `
+      (layer) => `
       <fieldset>
-        <legend>${title}</legend>
-        ${
-          PART_OPTIONS[layer].length > 1
-            ? `<div class="row">${PART_OPTIONS[layer]
-                .map((part) => `<label class="chip"><input type="radio" name="${layer}-part" value="${part.id}"><span>${part.label}</span></label>`)
-                .join('')}</div>`
-            : ''
-        }
-        <div class="row">${COLOR_OPTIONS[layer]
-          .map((c) => `<label class="swatch" style="--color: ${toCss(c.hex)}"><input type="radio" name="${layer}-color" value="${c.hex}" aria-label="${c.label}"></label>`)
+        <legend>${TITLES[layer]}</legend>
+        <div class="row">${PART_OPTIONS[layer]
+          .map((part) => `<label class="chip"><input type="radio" name="${layer}-part" value="${part.id}"><span>${part.label}</span></label>`)
           .join('')}</div>
       </fieldset>`,
     ).join('')}
@@ -76,12 +62,9 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
 
   /** Recopie l'apparence dans le formulaire (cases cochées, modèle sélectionné). */
   const render = (): void => {
-    for (const [layer] of SECTIONS) {
+    for (const layer of SECTIONS) {
       form.querySelectorAll<HTMLInputElement>(`input[name="${layer}-part"]`).forEach((input) => {
         input.checked = input.value === look.parts[layer];
-      });
-      form.querySelectorAll<HTMLInputElement>(`input[name="${layer}-color"]`).forEach((input) => {
-        input.checked = Number(input.value) === look.colors[layer];
       });
     }
     form.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((button) => {
@@ -99,9 +82,8 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
   // Un seul écouteur pour tout le formulaire : l'événement « change » remonte depuis chaque case.
   form.addEventListener('change', (event) => {
     const input = event.target as HTMLInputElement;
-    const [layer, kind] = input.name.split('-') as [LayerId, 'part' | 'color' | undefined];
+    const [layer, kind] = input.name.split('-') as [LayerId, 'part' | undefined];
     if (kind === 'part') apply({ ...look, parts: { ...look.parts, [layer]: input.value } });
-    if (kind === 'color') apply({ ...look, colors: { ...look.colors, [layer]: Number(input.value) } });
   });
 
   form.addEventListener('click', (event) => {
