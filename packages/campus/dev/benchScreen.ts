@@ -9,6 +9,7 @@ const STANDARD_DURATION_S = 60;
 const AVATAR_CHOICES = [1, 10, 50] as const;
 const STORAGE_KEY = 'campus-mesure-contexte';
 const MISSING = 'N/A';
+const RENDERING = 'v2 : plusieurs textures par lot sur mobile, ombre des avatars en image';
 
 /** Ce que le navigateur ne sait pas dire : à saisir par la personne qui mesure. */
 const FIELDS = [
@@ -205,6 +206,8 @@ function buildReport(
     code: { ...__BUILD_INFO__, url: location.href, version: import.meta.env.DEV ? 'développement' : 'compilée' },
     scenario: {
       scene: 'benchmark : carte du campus, avatars sur trajets fixes, caméra fixe au zoom ×1',
+      // À changer avec le rendu, pour ne pas comparer des relevés sans savoir ce qui diffère
+      rendu: RENDERING,
       avatars,
       utilisateurs: 1,
       dureeDemandeeS: durationS,
@@ -251,6 +254,7 @@ function summary(report: Report): string {
     `- Rendu détecté : ${detecte.rendu}`,
     `- Réseau : ${saisi.reseau} ; remarques : ${saisi.remarques}`,
     `- Scénario : ${scenario.avatars} avatar(s), ${scenario.dureeDemandeeS} s, ${scenario.scene}`,
+    `- Rendu : ${scenario.rendu}`,
     `- **FPS médian ${r.fpsMedian} ; FPS p5 ${r.fpsP5} ; durée d'image p95 ${r.frameTimeP95Ms} ms** (max ${r.frameTimeMaxMs} ms, ${r.frames} images)`,
   ].join('\n');
 }

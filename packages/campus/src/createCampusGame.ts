@@ -72,6 +72,10 @@ export function createCampusGame(parent: HTMLElement, options: CampusGameOptions
     backgroundColor: '#1b2333',
     // Graphismes en pixel art : agrandis sans flou (pas d'anticrénelage, pixels arrondis)
     pixelArt: true,
+    // Sur Android et iOS, Phaser limite par défaut chaque lot de dessin à une seule texture : le
+    // corps, la tenue et les cheveux de chaque avatar partent alors un par un, et la carte graphique
+    // reçoit bien plus d'ordres. On le laisse regrouper plusieurs textures, comme sur ordinateur.
+    render: { autoMobileTextures: false },
     // Pas de son pour l'instant : Phaser ne crée pas de contexte audio (le navigateur
     // l'aurait bloqué de toute façon tant que l'utilisateur n'a pas touché la page).
     audio: { noAudio: true },
