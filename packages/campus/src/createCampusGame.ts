@@ -3,6 +3,7 @@ import { DEFAULT_LOOK, type AvatarLook } from './avatar/layers';
 import type { Rect } from './camera/framing';
 import { DRESSING_END, DRESSING_START, ENTER_BUILDING, SET_LOOK } from './events';
 import { AvatarScene } from './scenes/AvatarScene';
+import { BenchmarkScene } from './scenes/BenchmarkScene';
 import { CreatorPreviewScene } from './scenes/CreatorPreviewScene';
 import { DebugOverlayScene } from './scenes/DebugOverlayScene';
 import { createCameraButtons } from './ui/cameraButtons';
@@ -11,10 +12,13 @@ export interface CampusGameOptions {
   /** Affiche les images par seconde, la taille du jeu et la densité de pixels. */
   debug?: boolean;
   /**
-   * Écran affiché : le campus (par défaut) ou l'aperçu de création d'avatar. L'interface de
-   * création (boutons, couleurs) est fournie par l'app, en HTML : voir dev/creatorHtml.ts.
+   * Écran affiché : le campus (par défaut), l'aperçu de création d'avatar ou la scène de mesure
+   * des performances. L'interface de création (boutons, couleurs) est fournie par l'app, en HTML :
+   * voir dev/creatorHtml.ts.
    */
-  screen?: 'campus' | 'creator';
+  screen?: 'campus' | 'creator' | 'benchmark';
+  /** Scène de mesure : nombre d'avatars qui marchent (1 par défaut). */
+  avatars?: number;
   /** Apparence de départ de l'avatar. */
   look?: AvatarLook;
   /**
@@ -87,7 +91,8 @@ export function createCampusGame(parent: HTMLElement, options: CampusGameOptions
   });
 
   // Interface HTML par-dessus le canvas, dans le même conteneur (campus seulement)
-  const cameraButtons = options.screen === 'creator' ? null : createCameraButtons(root, game.events);
+  const isCampus = (options.screen ?? 'campus') === 'campus';
+  const cameraButtons = isCampus ? createCameraButtons(root, game.events) : null;
 
   // Du jeu vers l'app : on traduit l'événement interne en callback, pour que l'app n'ait pas à
   // connaître le bus d'événements de Phaser.
@@ -120,5 +125,6 @@ export function createCampusGame(parent: HTMLElement, options: CampusGameOptions
 
 function scenesFor(options: CampusGameOptions): Phaser.Scene[] {
   const look = options.look ?? DEFAULT_LOOK;
+  if (options.screen === 'benchmark') return [new BenchmarkScene(options.avatars ?? 1)];
   return options.screen === 'creator' ? [new CreatorPreviewScene({ look })] : [new AvatarScene(look)];
 }
