@@ -144,11 +144,29 @@ Ajouter un vêtement (outil `character_equipment` de PixelLab, sur le personnage
 3. télécharger l'archive « outfit » (`export_asset`, format `outfit`) et la décompresser dans
    `resources/textures/entity/player/<dossier>/` (remplacer l'ancienne : elle contient tous les
    vêtements) ;
-4. `npm run atlases`, puis ajouter la variante à `PART_OPTIONS`.
+4. nettoyer les images des vêtements (ci-dessous), sans regénérer ;
+5. `npm run atlases`, puis ajouter la variante à `PART_OPTIONS`.
 
 Coût mesuré (décembre 2026, personnage 64 px, marche de 8 images × 8 directions) : 6 générations
 pour dessiner un vêtement, 28 pour le porter sur la marche, soit 34 par vêtement. Faire un seul
 vêtement d'abord en essai : le prix de `dress_animation` est proportionnel au nombre de vêtements.
+
+**Défauts des découpes PixelLab.** Les calques des vêtements ne couvrent pas toujours le corps :
+sur certaines images, le sous-vêtement gris du corps apparaît par un trou (main sur la cuisse,
+nuque, aisselle), la peau de la cheville se voit entre l'ourlet et la chaussure, et quelques
+pixels isolés traînent (pixel de pantalon au torse). Les images « dressed » de l'archive ont les
+mêmes trous : elles ne servent pas de référence. Les atlas actuels viennent d'images nettoyées
+le 2026-12-11 (342 pixels sur 157 images, sans regénération) :
+
+- îlot de ≤ 6 px détaché du vêtement : retiré ;
+- sous-vêtement gris visible sous le col : peint dans le haut (au-dessus de la ceinture) ou le bas,
+  à la teinte du vêtement de même rang de luminosité, ce qui garde les plis du dessin ;
+- peau visible à la cheville (sous la mi-hauteur du pantalon) : peinte dans la chaussure ou le
+  bas voisin, à la couleur dominante autour.
+
+L'archive d'origine, les images nettoyées, le journal pixel par pixel et l'outil (Python, Pillow)
+sont dans `resources/textures/entity/player/`, hors dépôt. Retouches à la main : modifier les
+images de `resources/` (pas les atlas, régénérés à chaque `npm run atlases`).
 
 Le schéma MongoDB (`position.direction`) ne connaît que 4 directions : à la sauvegarde de la
 position, étendre l'énumération ou arrondir les diagonales.
