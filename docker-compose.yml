@@ -3,7 +3,8 @@
 #   cp .env.example .env
 #   docker compose up -d                          # PostgreSQL + Redis + MongoDB (usage quotidien)
 #   docker compose --profile tools up -d          # + Adminer, interface web de la base : http://localhost:8082
-#   docker compose --profile full up -d --build   # produit complet comme en staging : http://localhost:8080
+#   docker compose --profile full up -d --build   # produit complet comme en staging : http://localhost:8080 (campus : /campus/)
+#   docker compose --profile campus up -d --build campus   # campus 2.5D seul : http://localhost:8083
 #
 # Aucun port n'est ouvert au réseau : tout est lié à 127.0.0.1.
 # Mode d'emploi complet : infra/README.md
@@ -116,6 +117,19 @@ services:
         EXPO_PUBLIC_API_URL: /api
     restart: unless-stopped
 
+  campus:
+    # Campus 2.5D (packages/campus) : build Vite statique servi par nginx. Seul avec le profil
+    # "campus" (http://localhost:8083), ou derrière le proxy du profil "full", sous /campus/.
+    profiles: ["full", "campus"]
+    build:
+      context: .
+      dockerfile: infra/docker/campus.Dockerfile
+      args:
+        CAMPUS_DIR: ${CAMPUS_DIR:-packages/campus}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CAMPUS_PORT:-8083}:8080"
+
   proxy:
     profiles: ["full"]
     image: caddy:2-alpine
@@ -123,6 +137,7 @@ services:
     depends_on:
       - api
       - web
+      - campus
     volumes:
       - ./infra/caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
     ports:
