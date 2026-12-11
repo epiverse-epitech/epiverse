@@ -210,6 +210,23 @@ After registration, the user chooses a path (Soumia's workflow, EPI-42). A new a
 - Nothing stops a student from also requesting another path; how roles combine is EPI-93.
 - Two simultaneous first calls on a database without the `student` role could make one of them fail with 500 (unique role name). The fixtures seed the role, so it only concerns an empty database.
 
+## Student profile
+
+Module `src/profiles/` (#201). The profile is created empty by the student path; these routes read and fill it.
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/me/student-profile` | 200 `{ yearLevel, graduationYear, city, bio }` | Fields are `null` until filled. |
+| `PATCH /api/me/student-profile` | 200 with the saved profile | Saves only the fields sent; `null` or blank text clears a field. |
+| | 400 | Year level outside 1 to 8, graduation year outside 2000 to 2100, city over 100 or bio over 2000 characters, unknown field. |
+| | 404 | The student path was not chosen. |
+| | 401 / 403 | No valid session, or current terms of use not accepted (see Sessions). |
+
+### Not done yet
+
+- School and program link, with the check that the student belongs to the school (#155).
+- Skills, projects, interests and who can see the profile.
+
 ## Rate limiting
 
 - Every route accepts `RATE_LIMIT_MAX` requests per client and per route during a window of `RATE_LIMIT_TTL_SECONDS`.
