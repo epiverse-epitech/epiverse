@@ -35,7 +35,8 @@ version dessinée dans Phaser a été essayée puis écartée : voir le commit 5
 src/index.ts             API publique du module
 src/createCampusGame.ts  création et destruction du jeu
 src/avatar/              avatar en calques : disposition des feuilles, chargement, animations,
-                         conteneur Avatar (vêtements teintés), catalogue (variantes, couleurs, modèles)
+                         tenue composée en une texture (vêtements teintés), conteneur Avatar,
+                         catalogue (variantes, couleurs, modèles)
 src/assets/              registre des textures (TextureLoader.ts) ; atlases/ : atlas générés par
                          npm run atlases (ne pas modifier à la main)
 scripts/build-atlases.mjs  génération des atlas
@@ -121,9 +122,23 @@ calque. Ordre d'affichage, de bas en haut (`LAYERS`, repris de `draw_order` de `
 corps, bas (`bottoms`), chaussures (`shoes`), haut (`top`).
 
 Les vêtements sont **dessinés en blanc** et colorés au rendu : la couleur choisie est multipliée
-avec le dessin (teinte de Phaser), ce qui garde ses ombres. Un dessin donne donc toutes les
-couleurs. L'apparence (`AvatarLook`) porte une variante par calque et une couleur `#rrggbb` par
-vêtement ; une couleur mal formée donne du blanc.
+avec le dessin, ce qui garde ses ombres. Un dessin donne donc toutes les couleurs. L'apparence
+(`AvatarLook`) porte une variante par calque et une couleur `#rrggbb` par vêtement ; une couleur
+mal formée donne du blanc.
+
+**Une texture par tenue** (`src/avatar/compose.ts`). À la première utilisation d'une apparence,
+le corps et les vêtements teintés sont empilés une fois, à 1:1, dans une seule texture (72 images,
+environ 1020 × 134 px, 0,5 Mo) ; l'avatar n'affiche qu'un sprite. Avec un sprite par calque, les
+calques, rognés différemment, pouvaient se décaler d'un pixel d'écran à l'affichage (avatar à
+mi-pixel, zoom ×0,5) : des filets de peau apparaissaient au bord des vêtements. Une seule texture
+ne peut pas se décaler par rapport à elle-même, et l'avatar coûte un ordre de dessin au lieu de
+quatre. Les avatars de même apparence partagent la texture ; elle est supprimée avec ses
+animations quand plus aucun ne la porte (changement de couleur, avatar détruit).
+
+`AVATAR_SCALE` reste à 1 : aux zooms ×1 et ×2 du campus, un pixel du dessin couvre alors un nombre
+entier de pixels de l'écran, et le sprite a ses coins calés sur les pixels de l'écran
+(`vertexRoundMode` `fullAuto`). À 0,75 (1,5 pixel d'écran au zoom ×2), les pixels du personnage
+étaient rendus en 1 ou 2 pixels selon la colonne.
 
 | Calque | Variantes | Description PixelLab |
 | --- | --- | --- |
