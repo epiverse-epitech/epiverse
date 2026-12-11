@@ -25,7 +25,7 @@ export interface AvatarLook {
 
 export const DEFAULT_LOOK: AvatarLook = {
   parts: { body: 'base', bottoms: 'pantalon', shoes: 'baskets', top: 'tshirt' },
-  colors: { bottoms: '#3b5b92', shoes: '#f4f4f4', top: '#d64045' },
+  colors: { bottoms: '#3b5b92', shoes: '#ffffff', top: '#d64045' },
 };
 
 /** Entité de l'avatar dans le registre de textures (dossier resources/textures/entity/player). */
