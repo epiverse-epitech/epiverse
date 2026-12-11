@@ -5,6 +5,7 @@
 #   docker compose --profile tools up -d          # + Adminer, interface web de la base : http://localhost:8082
 #   docker compose --profile full up -d --build   # produit complet comme en staging : http://localhost:8080 (campus : /campus/)
 #   docker compose --profile campus up -d --build campus   # campus 2.5D seul : http://localhost:8083
+#   CAMPUS_BIND=0.0.0.0 docker compose --profile campus up -d --build campus   # même chose, visible du Wi-Fi (test sur téléphone)
 #
 # Aucun port n'est ouvert au réseau : tout est lié à 127.0.0.1.
 # Mode d'emploi complet : infra/README.md
@@ -127,8 +128,10 @@ services:
       args:
         CAMPUS_DIR: ${CAMPUS_DIR:-packages/campus}
     restart: unless-stopped
+    # CAMPUS_BIND=0.0.0.0 ouvre le campus au réseau local, pour un test sur téléphone ; à ne faire
+    # que sur un réseau de confiance (voir packages/campus/README.md).
     ports:
-      - "127.0.0.1:${CAMPUS_PORT:-8083}:8080"
+      - "${CAMPUS_BIND:-127.0.0.1}:${CAMPUS_PORT:-8083}:8080"
 
   proxy:
     profiles: ["full"]
