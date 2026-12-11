@@ -19,9 +19,11 @@ docker-compose.yml environnement local
 ```bash
 cp .env.example .env
 docker compose up -d        # PostgreSQL (pgvector) sur 5432, Redis sur 6379, MongoDB (IA) sur 27017
+docker compose --profile full up -d --build              # + API, campus et proxy : http://localhost:8080 (campus sous /campus/)
+docker compose --profile campus up -d --build campus     # campus 2.5D seul : http://localhost:8083
 ```
 
-Détails, rôles et déploiement : `infra/README.md`.
+Détails, rôles et déploiement : `infra/README.md`. Tester le campus sur téléphone : `packages/campus/README.md`.
 Générer des données fictives sans modifier les bases : `python3 data/fixtures/generate.py`.
 Pour réinitialiser explicitement des bases **locales jetables uniquement** : `python3 data/fixtures/generate.py --load --confirm-local-reset` (voir `data/fixtures/README.md`). Cette commande détruit les données existantes des tables/collections ciblées.
 
