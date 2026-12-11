@@ -15,6 +15,7 @@ npm run dev        # banc d'essai sur http://localhost:5173 et sur le réseau lo
 npm run typecheck  # vérification des types
 npm run build      # types + build de production dans dist/
 npm run atlases    # régénère les atlas de l'avatar depuis resources/ (voir Graphismes)
+npm run environment  # régénère l'atlas des lieux (sols, objets) depuis resources/ (voir Campus)
 ```
 
 Sur téléphone : même Wi-Fi que l'ordinateur, puis ouvrir l'adresse « Network » affichée par
@@ -22,8 +23,10 @@ Sur téléphone : même Wi-Fi que l'ordinateur, puis ouvrir l'adresse « Network
 
 Écrans du banc d'essai (menu sur la page d'accueil) :
 
-- `?ecran=campus` : carte, déplacements, caméra. Toucher une maison y fait aller l'avatar ; la
-  « Cabine d'essayage » ouvre l'interface de création par-dessus le campus (`dev/dressingRoom.ts`) ;
+- `?ecran=campus` : campus d'Epitech Lyon (parvis → hall → amphithéâtre), déplacements, caméra.
+  `&carte=hall` ou `&carte=amphi` démarre directement dans une salle. Dans le hall, la porte du
+  « Vestiaire » ouvre l'interface de création par-dessus le campus (`dev/dressingRoom.ts`) ;
+  toucher l'accueil prévient l'app (identifiant `ecole`) ;
 - `?ecran=creation` : création d'avatar, interface HTML fournie par l'app (`dev/creatorHtml.ts`).
 
 L'interface de création est en HTML (dans l'app : React) et Phaser n'affiche que l'aperçu. Une
@@ -45,7 +48,11 @@ src/camera/              caméra : modes focus et libre, zoom par niveaux (×0,5
                          gros plan sur l'avatar (cabine d'essayage)
 src/ui/                  interface HTML par-dessus le jeu (boutons de caméra)
 src/events.ts            événements échangés entre l'interface HTML et le jeu
-src/world/               carte provisoire (chemins, fontaine, arbres, maisons)
+src/world/               cartes du campus : format (types.ts), plan (grid.ts), image de fond
+                         (background.ts), déplacements et chemins (navigation.ts), construction
+                         dans la scène (World.ts), cartes d'Epitech Lyon (epitech-lyon/), liste (maps.ts)
+src/assets/environment/  atlas des lieux générés par npm run environment (ne pas modifier à la main)
+scripts/build-environment.mjs  génération de l'atlas des lieux ; scripts/lib/ : PNG et atlas, partagés
 src/scenes/              scènes Phaser (campus, aperçu de création, compteur de debug)
 dev/main.ts              banc d'essai (joue le rôle de l'app) : choix de l'écran
 dev/avatarForm.ts        formulaire HTML de l'avatar (catalogue → boutons et pastilles), avec dev/creator.css
@@ -114,3 +121,62 @@ images seront rangées comme celles de la silhouette, le dossier du calque en de
 
 Le schéma MongoDB (`position.direction`) ne connaît que 4 directions : à la sauvegarde de la
 position, étendre l'énumération ou arrondir les diagonales.
+
+## Campus
+
+Premier campus : **Epitech Lyon**, 2 rue du Professeur Charles Appleton (Lyon 7e), bâtiment
+partagé avec d'autres écoles. Trois cartes reliées par des portes : le parvis (façade, place,
+rue), le hall, l'amphithéâtre. Les étages et les locaux des autres écoles ne sont pas dessinés.
+
+D'après des photos publiques (rassemblées dans `resources/references/epitech-lyon/`, non suivi,
+usage interne seulement) : façade blanche, soubassement de pierre, bandeau bleu marine « CAMPUS
+LYON », portes vitrées, place plantée ; amphithéâtre avec scène en bois, mur bleu marine, écran,
+disques des écoles, oiseau rouge en graffiti, panneau d'hexagones, gradins en bois clair.
+**Inventé** faute de photo : tout le hall (accueil, salon, vestiaire, ascenseur, escalier), le
+nombre de rangées et les allées de l'amphithéâtre, la disposition exacte du parvis.
+
+Échelle : une tuile = 16 px ≈ 45 cm ; l'avatar (62 px) mesure environ 4 tuiles. Un pixel des
+dessins = un pixel du monde, pour l'avatar comme pour le décor (`AVATAR_SCALE = 1`).
+
+### Format d'une carte (`src/world/types.ts`)
+
+- `plan` : une chaîne par rangée de tuiles. Légende commune (`LEGEND`) : sols `m` moquette, `c`
+  chêne, `b` béton, `d` dalles, `h` pelouse (infranchissable), `a` asphalte ; murs `W` blanc,
+  `N` bleu marine, `F` façade ; `:` embrasure de porte (sol creusé dans le bas d'un mur).
+- Murs en 3/4 : un mur qui a du sol juste en dessous montre sa face sur `wallHeight` rangées, puis
+  son dessus ; les autres murs ne montrent que leur dessus.
+- `props` : objets triés avec l'avatar selon la hauteur de leur pied (sièges, plantes, arbres…),
+  avec les cases qu'ils bloquent (`solid`). `solids` : autres cases bloquées (bornes peintes).
+- `paint` : décor peint une fois dans l'image de fond (écran, enseignes en police pixel, fenêtres,
+  portes, marquages au sol).
+- `doors` : y entrer mène à une autre carte (`to`, avec un fondu) ou prévient l'app (`place`) ;
+  `spots` : endroits à toucher (accueil) ; `spawns` : points d'arrivée.
+
+Une carte incohérente (rangées de longueurs différentes, caractère inconnu, arrivée dans un
+obstacle, porte vers une carte inconnue) arrête la construction avec un message explicite.
+
+Déplacements : toucher le sol calcule un chemin (A* sur les cases, raccourci en ligne droite) ;
+maintenir le doigt fait marcher l'avatar vers lui en glissant le long des obstacles.
+
+### Graphismes des lieux (`scripts/build-environment.mjs`, sans dépendance)
+
+Exports bruts PixelLab dans `resources/textures/environment/<lieu>/raw/` (non suivi) :
+`tileset-<sol du bas>-<sol du haut>.png` + `.json` (jeu de tuiles Wang 16 px et ses métadonnées),
+`obj-<nom>.png` (objet sur fond transparent). `npm run environment` en fait un atlas par lieu dans
+`src/assets/environment/` : tuiles `sol/<jeu>/<n>`, objets `objet/<nom>` rognés et ancrés à leur
+pied, coins des tuiles dans `meta.tilesets`. Le sol est assemblé en « double grille » : la
+limite entre deux sols tombe au bord des cases du plan.
+
+Générés avec PixelLab (offre de l'équipe ; une génération par élément, 18 au total) :
+
+| Élément | Outil | Taille, vue |
+| --- | --- | --- |
+| moquette ↔ chêne, béton ↔ chêne, dalles ↔ pelouse, asphalte ↔ dalles | `create_topdown_tileset` (standard), jeux chaînés | tuiles 16 px |
+| rangée de sièges, pupitre, plante, canapé, escalier, arbre, banc | `create_map_object` | vue de dessus basse (3/4) |
+| oiseau en graffiti, panneau d'hexagones, fenêtre sur arbres, porte en bois, porte vitrée | `create_map_object` | vue de face |
+| comptoir d'accueil | `edit_image_pixen` (retouche d'un bureau généré) | vue de dessus basse |
+
+Dessinés par le code (`src/world/epitech-lyon/decor.ts`, police `src/world/pixelFont.ts`) :
+murs, écran, disques des écoles (couleurs seulement, pas de logos), ascenseur, fenêtres de
+façade, bandeau, plaque de rue, bornes, passage piéton. Les identifiants PixelLab des éléments
+sont notés à côté des exports, dans `resources/` : pas dans le dépôt.
