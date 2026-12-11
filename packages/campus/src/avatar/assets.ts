@@ -1,29 +1,28 @@
-// Chargement des graphismes de l'avatar, partagé par toutes les scènes qui en affichent un.
+// Textures de l'avatar, prises dans le registre (src/assets/TextureLoader.ts) : tous les atlas de
+// l'entité « player » dont le calque est connu du module (voir LAYERS).
 import Phaser from 'phaser';
+import { TextureLoader, type TextureEntry } from '../assets/TextureLoader';
 import { createAvatarAnimations } from './animations';
-import { FRAME_HEIGHT, FRAME_WIDTH } from './layout';
-import { LAYERS, textureKey } from './layers';
-import { PLACEHOLDER_VARIANTS, placeholderSheet } from './placeholderArt';
+import { AVATAR_ENTITY, LAYERS, type LayerId } from './layers';
 
-/** À appeler dans preload() : déclare les feuilles de sprites de toutes les variantes. */
+type AvatarTexture = TextureEntry & { layer: LayerId };
+
+/**
+ * Le script peut produire des atlas pour un calque pas encore géré (un emplacement de vêtement) :
+ * ils sont ignorés tant que layers.ts ne le déclare pas.
+ */
+function avatarTextures(): AvatarTexture[] {
+  return TextureLoader.ofEntity(AVATAR_ENTITY).filter((entry): entry is AvatarTexture =>
+    (LAYERS as readonly string[]).includes(entry.layer),
+  );
+}
+
+/** À appeler dans preload() : déclare les atlas de toutes les variantes de l'avatar. */
 export function preloadAvatarSheets(scene: Phaser.Scene): void {
-  for (const layer of LAYERS) {
-    for (const variant of PLACEHOLDER_VARIANTS[layer]) {
-      const key = textureKey(layer, variant);
-      // Les textures sont rangées dans le gestionnaire du jeu : on ne recharge pas une clé existante.
-      if (scene.textures.exists(key)) continue;
-      // Un vrai pack remplacera la data URL par un chemin de fichier, ex. 'assets/avatar/hair-short.png'.
-      scene.load.spritesheet(key, placeholderSheet(layer, variant), {
-        frameWidth: FRAME_WIDTH,
-        frameHeight: FRAME_HEIGHT,
-      });
-    }
-  }
+  TextureLoader.preload(scene, avatarTextures());
 }
 
 /** À appeler dans create() : crée les animations de toutes les variantes (une fois pour tout le jeu). */
-export function createAllAvatarAnimations(anims: Phaser.Animations.AnimationManager): void {
-  for (const layer of LAYERS) {
-    for (const variant of PLACEHOLDER_VARIANTS[layer]) createAvatarAnimations(anims, layer, variant);
-  }
+export function createAllAvatarAnimations(scene: Phaser.Scene): void {
+  for (const texture of avatarTextures()) createAvatarAnimations(scene.anims, texture);
 }
