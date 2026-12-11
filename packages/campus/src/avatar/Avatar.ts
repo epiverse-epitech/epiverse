@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TextureLoader } from '../assets/TextureLoader';
 import { animationKey, type AvatarState } from './animations';
 import { AVATAR_SCALE, AVATAR_WIDTH, type Direction } from './layout';
-import { LAYERS, textureName, type AvatarLook, type LayerId } from './layers';
+import { LAYERS, colorValue, isClothing, textureName, type AvatarLook, type LayerId } from './layers';
 
 /**
  * Avatar composé de calques : un conteneur qui regroupe une ombre et un sprite par calque.
@@ -39,9 +39,15 @@ export class Avatar extends Phaser.GameObjects.Container {
     this.setLook(look);
   }
 
-  /** Change les variantes, puis relance les animations. */
+  /** Change les variantes et les couleurs, puis relance les animations. */
   setLook(look: AvatarLook): this {
     this.look = look;
+    for (const layer of LAYERS) {
+      // Teinte en multiplication (mode par défaut de Phaser) : le blanc du dessin prend la couleur
+      const sprite = this.sprites[layer];
+      if (isClothing(layer)) sprite.setTint(colorValue(look.colors[layer]));
+      else sprite.clearTint();
+    }
     return this.playAll();
   }
 

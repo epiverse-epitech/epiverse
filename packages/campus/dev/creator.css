@@ -102,6 +102,30 @@ button[aria-pressed='true'],
   cursor: pointer;
 }
 
+/* Pastilles de couleur des vêtements : même bouton radio, rond et rempli de sa couleur */
+.swatches {
+  gap: 6px;
+  padding: 5px; /* place pour l'anneau de la pastille choisie */
+}
+
+.chip.swatch span,
+.chip.swatch:hover span {
+  width: 44px; /* cible tactile minimale, comme les autres choix */
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border-color: #ffffff33;
+  background: var(--swatch);
+}
+
+/* Anneau extérieur (fond sombre puis blanc) : visible quelle que soit la couleur, blanc compris */
+.chip.swatch input:checked + span {
+  border-color: #ffffff33;
+  box-shadow:
+    0 0 0 3px #0e131c,
+    0 0 0 5px #ffffff;
+}
+
 /* Focus clavier bien visible */
 :focus-visible,
 .chip input:focus-visible + span {
