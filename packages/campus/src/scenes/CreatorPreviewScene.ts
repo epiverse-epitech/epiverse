@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Avatar } from '../avatar/Avatar';
-import { createAllAvatarAnimations, preloadAvatarSheets } from '../avatar/assets';
+import { preloadAvatarSheets } from '../avatar/assets';
 import { AVATAR_WIDTH, BODY_CENTER, TURN_AROUND, TURN_STEP_MS } from '../avatar/layout';
 import type { AvatarLook } from '../avatar/layers';
 import { fitAvatarZoom, scrollToShow } from '../camera/framing';
@@ -30,8 +30,6 @@ export class CreatorPreviewScene extends Phaser.Scene {
   }
 
   create(): void {
-    createAllAvatarAnimations(this);
-
     this.add.ellipse(0, 0, AVATAR_WIDTH * 2, 8, 0x2a3b55); // socle sous l'avatar
     this.avatar = new Avatar(this, 0, 0, this.options.look).walk('down');
     this.time.addEvent({

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Avatar } from '../avatar/Avatar';
-import { createAllAvatarAnimations, preloadAvatarSheets } from '../avatar/assets';
+import { preloadAvatarSheets } from '../avatar/assets';
 import {
   AVATAR_HEIGHT,
   AVATAR_WIDTH,
@@ -63,8 +63,6 @@ export class AvatarScene extends Phaser.Scene {
   }
 
   create(): void {
-    createAllAvatarAnimations(this);
-
     // Résolution des textes = zoom maximal : ils restent nets au plus près
     drawPlaceholderMap(this, MAX_ZOOM);
     this.avatar = new Avatar(this, SPAWN.x, SPAWN.y, this.initialLook);
