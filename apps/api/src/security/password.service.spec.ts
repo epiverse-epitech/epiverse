@@ -36,5 +36,15 @@ describe('PasswordService', () => {
     it('rejects a malformed hash instead of throwing', async () => {
       await expect(service.verify(password, 'not-a-hash')).resolves.toBe(false);
     });
+
+    it('accepts the same password typed with another Unicode form of its accents', async () => {
+      // "é" as one character (U+00E9) when the account is created…
+      const hash = await service.hash('étoiles paisibles');
+
+      // …and as "e" followed by a combining accent (U+0301) at login.
+      await expect(
+        service.verify('e\u0301toiles paisibles', hash),
+      ).resolves.toBe(true);
+    });
   });
 });
