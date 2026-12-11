@@ -4,7 +4,7 @@ Module Phaser 4 indépendant de React : `createCampusGame(élémentParent, optio
 un élément de la page et renvoie de quoi le piloter. L'app Expo le montera sur la page `/campus`.
 Le dossier contient aussi un banc d'essai Vite (`index.html` + `dev/`) pour le développer seul.
 
-Prototype en cours (branche `feature/EPI-459-avatar-poc`) : hors CI pour l'instant.
+Prototype en cours. La CI le vérifie à chaque PR (job « Campus 2.5D » : types, tests, build, audit, ajouté par la #210).
 
 ## Lancer
 
@@ -18,6 +18,39 @@ npm run build      # types + build de production dans dist/
 
 Sur téléphone : même Wi-Fi que l'ordinateur, puis ouvrir l'adresse « Network » affichée par
 `npm run dev`.
+
+## Lancer avec Docker
+
+Sans Node sur la machine, depuis la racine du dépôt :
+
+```bash
+docker compose --profile campus up -d --build campus   # campus seul : http://localhost:8083
+docker compose --profile full up -d --build            # tout le produit : http://localhost:8080/campus/
+```
+
+L'image (`infra/docker/campus.Dockerfile`) sert la version compilée, comme en production.
+
+### Tester sur téléphone avec Docker
+
+Par défaut, Docker n'ouvre le campus qu'à l'ordinateur lui-même (127.0.0.1). Pour un téléphone
+sur le même Wi-Fi :
+
+```bash
+CAMPUS_BIND=0.0.0.0 docker compose --profile campus up -d --build campus
+```
+
+Puis ouvrir `http://<adresse IP de l'ordinateur>:8083` sur le téléphone. À faire seulement sur un
+réseau de confiance : le campus devient visible de tout le Wi-Fi. Si le Wi-Fi isole les appareils
+(c'est souvent le cas à l'école), passer par le partage de connexion du téléphone. Pour revenir à
+l'accès local, relancer la même commande sans `CAMPUS_BIND`.
+
+Déroulé du test, résultats à noter dans le ticket concerné :
+
+1. un Android (Chrome) et un iPhone (Safari), en portrait puis en paysage ;
+2. `?ecran=campus` : toucher pour aller quelque part, maintenir le doigt pour marcher, boutons de caméra ;
+3. `?ecran=creation` : formulaire lisible et utilisable au doigt, validation ;
+4. `?ecran=mesure` avec 50 avatars : relevé CAMP-01 (voir « Mesurer les FPS »). L'image Docker
+   n'a pas l'historique Git : le relevé y affiche le commit « N/A », à noter à la main.
 
 Écrans du banc d'essai (menu sur la page d'accueil) :
 
