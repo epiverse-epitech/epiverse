@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { PathsModule } from './paths/paths.module';
+import { ProfilesModule } from './profiles/profiles.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { PathsModule } from './paths/paths.module';
     HealthModule,
     AuthModule,
     PathsModule,
+    ProfilesModule,
   ],
 })
 export class AppModule {}
