@@ -62,7 +62,7 @@ export function createCampusGame(parent: HTMLElement, options: CampusGameOptions
 
   const game = new Phaser.Game({
     // WebGL uniquement : les téléphones visés le gèrent tous, et le rendu Canvas est déprécié en
-    // Phaser 4 (il ignorerait aussi la teinte qui sert à changer les couleurs de l'avatar).
+    // Phaser 4.
     type: Phaser.WEBGL,
     parent: root,
     backgroundColor: '#1b2333',

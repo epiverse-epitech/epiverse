@@ -2,22 +2,27 @@
 // Il joue le rôle de l'app : il se construit à partir du catalogue exporté par le module.
 // Dans l'app Expo, ce seront des composants React Native, avec la même logique.
 import {
+  CLOTHING_LAYERS,
   COLOR_OPTIONS,
+  LAYERS,
   PART_OPTIONS,
   PRESETS,
   copyLook,
   sameLook,
   type AvatarLook,
+  type ClothingLayer,
   type LayerId,
 } from '../src';
 
-const SECTIONS: ReadonlyArray<readonly [LayerId, string]> = [
-  ['hair', 'Cheveux'],
-  ['outfit', 'Tenue'],
-  ['body', 'Peau'],
-];
+const TITLES: Record<LayerId, string> = { body: 'Silhouette', top: 'Haut', bottoms: 'Bas', shoes: 'Chaussures' };
 
-const toCss = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
+const isClothing = (layer: LayerId): layer is ClothingLayer => (CLOTHING_LAYERS as readonly LayerId[]).includes(layer);
+
+/**
+ * Calques où il y a un choix à faire (plusieurs variantes, ou une couleur) : les autres n'ont pas
+ * de section dans le formulaire. Le haut d'abord : c'est ce qui se voit le plus.
+ */
+const SECTIONS = [...LAYERS].reverse().filter((layer) => PART_OPTIONS[layer].length > 1 || isClothing(layer));
 
 export interface AvatarFormOptions {
   look: AvatarLook;
@@ -36,14 +41,18 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
   const form = document.createElement('form');
   form.className = 'creator__form';
   // Les libellés viennent de notre catalogue (pas de l'utilisateur) : on peut les injecter en HTML.
-  // Les pastilles sont de vrais boutons radio : flèches pour changer, Tab pour passer au groupe suivant.
+  // Les choix sont de vrais boutons radio : flèches pour changer, Tab pour passer au groupe suivant.
   form.innerHTML = `
-    <fieldset>
-      <legend>Modèles</legend>
-      <div class="row">
-        ${PRESETS.map((p) => `<button type="button" data-preset="${p.id}">${p.label}</button>`).join('')}
-      </div>
-    </fieldset>
+    ${
+      PRESETS.length > 1
+        ? `<fieldset>
+            <legend>Modèles</legend>
+            <div class="row">
+              ${PRESETS.map((p) => `<button type="button" data-preset="${p.id}">${p.label}</button>`).join('')}
+            </div>
+          </fieldset>`
+        : ''
+    }
     ${
       options.withName
         ? `<label class="field">
@@ -53,9 +62,9 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
         : ''
     }
     ${SECTIONS.map(
-      ([layer, title]) => `
+      (layer) => `
       <fieldset>
-        <legend>${title}</legend>
+        <legend>${TITLES[layer]}</legend>
         ${
           PART_OPTIONS[layer].length > 1
             ? `<div class="row">${PART_OPTIONS[layer]
@@ -63,9 +72,14 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
                 .join('')}</div>`
             : ''
         }
-        <div class="row">${COLOR_OPTIONS[layer]
-          .map((c) => `<label class="swatch" style="--color: ${toCss(c.hex)}"><input type="radio" name="${layer}-color" value="${c.hex}" aria-label="${c.label}"></label>`)
-          .join('')}</div>
+        ${
+          isClothing(layer)
+            ? `<div class="row swatches" role="radiogroup" aria-label="Couleur : ${TITLES[layer].toLowerCase()}">${COLOR_OPTIONS.map(
+                (option) =>
+                  `<label class="chip swatch" title="${option.label}"><input type="radio" name="${layer}-color" value="${option.color}" aria-label="${option.label}"><span style="--swatch: ${option.color}"></span></label>`,
+              ).join('')}</div>`
+            : ''
+        }
       </fieldset>`,
     ).join('')}
     <div class="actions">
@@ -76,12 +90,13 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
 
   /** Recopie l'apparence dans le formulaire (cases cochées, modèle sélectionné). */
   const render = (): void => {
-    for (const [layer] of SECTIONS) {
+    for (const layer of SECTIONS) {
       form.querySelectorAll<HTMLInputElement>(`input[name="${layer}-part"]`).forEach((input) => {
         input.checked = input.value === look.parts[layer];
       });
+      if (!isClothing(layer)) continue;
       form.querySelectorAll<HTMLInputElement>(`input[name="${layer}-color"]`).forEach((input) => {
-        input.checked = Number(input.value) === look.colors[layer];
+        input.checked = input.value.toLowerCase() === look.colors[layer].toLowerCase();
       });
     }
     form.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((button) => {
@@ -101,7 +116,7 @@ export function createAvatarForm(options: AvatarFormOptions): HTMLFormElement {
     const input = event.target as HTMLInputElement;
     const [layer, kind] = input.name.split('-') as [LayerId, 'part' | 'color' | undefined];
     if (kind === 'part') apply({ ...look, parts: { ...look.parts, [layer]: input.value } });
-    if (kind === 'color') apply({ ...look, colors: { ...look.colors, [layer]: Number(input.value) } });
+    if (kind === 'color' && isClothing(layer)) apply({ ...look, colors: { ...look.colors, [layer]: input.value } });
   });
 
   form.addEventListener('click', (event) => {

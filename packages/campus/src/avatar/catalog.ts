@@ -1,7 +1,7 @@
 // Catalogue de l'avatar : ce que l'utilisateur peut choisir. Il est exporté par le module, pour
 // que n'importe quelle interface (dessinée dans Phaser ou faite en HTML / React par l'app) se
 // construise à partir des mêmes données.
-import type { AvatarLook, LayerId } from './layers';
+import { CLOTHING_LAYERS, DEFAULT_LOOK, LAYERS, type AvatarLook, type ClothingLayer, type LayerId } from './layers';
 
 export interface PartOption {
   id: string;
@@ -9,10 +9,9 @@ export interface PartOption {
 }
 
 export interface ColorOption {
-  /** Identifiant stable, destiné au format sauvegardé (étape 4). */
-  id: string;
+  /** Valeur enregistrée dans l'apparence, « #rrggbb ». */
+  color: string;
   label: string;
-  hex: number;
 }
 
 export interface Preset {
@@ -21,68 +20,56 @@ export interface Preset {
   look: AvatarLook;
 }
 
-/** Variantes de chaque calque. */
+/**
+ * Variantes de chaque calque : une texture par variante (atlas player_<calque>_<variante>).
+ * Les vêtements viennent de l'export d'équipement PixelLab (voir README).
+ */
 export const PART_OPTIONS: Record<LayerId, readonly PartOption[]> = {
   body: [{ id: 'base', label: 'Silhouette' }],
-  outfit: [
-    { id: 'hoodie', label: 'Sweat' },
+  bottoms: [{ id: 'pantalon', label: 'Pantalon' }],
+  shoes: [{ id: 'baskets', label: 'Baskets' }],
+  top: [
     { id: 'tshirt', label: 'T-shirt' },
-  ],
-  hair: [
-    { id: 'short', label: 'Courts' },
-    { id: 'long', label: 'Longs' },
+    { id: 'sweat', label: 'Sweat à capuche' },
   ],
 };
 
-/** Couleurs proposées pour chaque calque (body = la peau). */
-export const COLOR_OPTIONS: Record<LayerId, readonly ColorOption[]> = {
-  body: [
-    { id: 'skin-1', label: 'Peau claire', hex: 0xf1c27d },
-    { id: 'skin-2', label: 'Peau dorée', hex: 0xe0ac69 },
-    { id: 'skin-3', label: 'Peau mate', hex: 0xc68642 },
-    { id: 'skin-4', label: 'Peau foncée', hex: 0x8d5524 },
-  ],
-  hair: [
-    { id: 'hair-black', label: 'Noirs', hex: 0x2c1b10 },
-    { id: 'hair-brown', label: 'Bruns', hex: 0x5a3825 },
-    { id: 'hair-auburn', label: 'Roux', hex: 0xb5651d },
-    { id: 'hair-blond', label: 'Blonds', hex: 0xe8c26b },
-    { id: 'hair-grey', label: 'Gris', hex: 0xa0a0a0 },
-  ],
-  outfit: [
-    { id: 'outfit-blue', label: 'Bleu', hex: 0x3a7bd5 },
-    { id: 'outfit-red', label: 'Rouge', hex: 0xd53a3a },
-    { id: 'outfit-green', label: 'Vert', hex: 0x3aa35b },
-    { id: 'outfit-yellow', label: 'Jaune', hex: 0xe0b03a },
-    { id: 'outfit-purple', label: 'Violet', hex: 0x8a3ad5 },
-    { id: 'outfit-black', label: 'Noir', hex: 0x3a3f4a },
-  ],
-};
+/**
+ * Couleurs proposées pour chaque vêtement. Elles sont multipliées avec le dessin blanc : le
+ * rendu est un peu plus sombre que la valeur, dans les ombres du dessin.
+ */
+export const COLOR_OPTIONS: readonly ColorOption[] = [
+  { color: '#ffffff', label: 'Blanc' },
+  { color: '#9aa0a8', label: 'Gris' },
+  { color: '#34343a', label: 'Noir' },
+  { color: '#d64045', label: 'Rouge' },
+  { color: '#ee8a3a', label: 'Orange' },
+  { color: '#f2c94c', label: 'Jaune' },
+  { color: '#3fa66b', label: 'Vert' },
+  { color: '#3d6fd1', label: 'Bleu' },
+  { color: '#3b5b92', label: 'Jean' },
+  { color: '#8a5cc2', label: 'Violet' },
+  { color: '#ec8fb5', label: 'Rose' },
+  { color: '#d9c4a0', label: 'Beige' },
+];
 
 /** Modèles tout faits : le minimum demandé pour la V1.0 (« choisir son avatar »). */
 export const PRESETS: readonly Preset[] = [
+  { id: 'decontracte', label: 'Décontracté', look: DEFAULT_LOOK },
   {
-    id: 'classic',
-    label: 'Classique',
+    id: 'sweat',
+    label: 'Sweat',
     look: {
-      parts: { body: 'base', outfit: 'hoodie', hair: 'short' },
-      colors: { body: 0xf1c27d, outfit: 0x3a7bd5, hair: 0x5a3825 },
+      parts: { body: 'base', bottoms: 'pantalon', shoes: 'baskets', top: 'sweat' },
+      colors: { bottoms: '#34343a', shoes: '#ffffff', top: '#9aa0a8' },
     },
   },
   {
-    id: 'sport',
-    label: 'Sport',
+    id: 'ete',
+    label: 'Été',
     look: {
-      parts: { body: 'base', outfit: 'tshirt', hair: 'long' },
-      colors: { body: 0xc68642, outfit: 0xd53a3a, hair: 0x2c1b10 },
-    },
-  },
-  {
-    id: 'chill',
-    label: 'Détente',
-    look: {
-      parts: { body: 'base', outfit: 'hoodie', hair: 'long' },
-      colors: { body: 0xe0ac69, outfit: 0x3aa35b, hair: 0xe8c26b },
+      parts: { body: 'base', bottoms: 'pantalon', shoes: 'baskets', top: 'tshirt' },
+      colors: { bottoms: '#d9c4a0', shoes: '#3d6fd1', top: '#f2c94c' },
     },
   },
 ];
@@ -93,7 +80,8 @@ export function copyLook(look: AvatarLook): AvatarLook {
 }
 
 export function sameLook(a: AvatarLook, b: AvatarLook): boolean {
-  return (Object.keys(a.parts) as LayerId[]).every(
-    (layer) => a.parts[layer] === b.parts[layer] && a.colors[layer] === b.colors[layer],
+  return (
+    LAYERS.every((layer) => a.parts[layer] === b.parts[layer]) &&
+    CLOTHING_LAYERS.every((layer: ClothingLayer) => a.colors[layer].toLowerCase() === b.colors[layer].toLowerCase())
   );
 }
