@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EnvironmentVariables } from '../config/env.validation';
+import { emailLink } from '../mail/email-link';
 import { Mailer } from '../mail/mailer';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -57,13 +58,21 @@ export class EmailVerificationService {
   }
 
   async verify(token: string): Promise<void> {
-    const userId = await this.tokens.consume(token, 'email_verification');
-    // A closed account gets the same answer as a bad link.
-    const { count } = await this.prisma.users.updateMany({
-      where: { id: userId ?? -1, is_active: true, deleted_at: null },
-      data: { email_verified_at: new Date() },
+    // One transaction: a failure cannot use up the link and leave the address
+    // unverified.
+    const verified = await this.prisma.$transaction(async (tx) => {
+      const userId = await this.tokens.consume(token, 'email_verification', tx);
+      if (userId === null) {
+        return false;
+      }
+      // A closed account gets the same answer as a bad link.
+      const { count } = await tx.users.updateMany({
+        where: { id: userId, is_active: true, deleted_at: null },
+        data: { email_verified_at: new Date() },
+      });
+      return count === 1;
     });
-    if (count !== 1) {
+    if (!verified) {
       throw new BadRequestException('This link is invalid or has expired');
     }
   }
@@ -77,12 +86,12 @@ export class EmailVerificationService {
       'email_verification',
       ttlHours * 60 * 60 * 1000,
     );
-    const baseUrl = this.config
-      .get('WEB_BASE_URL', { infer: true })
-      .replace(/\/+$/, '');
+    const link = emailLink(
+      this.config.get('WEB_BASE_URL', { infer: true }),
+      'verify-email',
+      token,
+    );
 
-    // The token is in the fragment: browsers never send it to any server, so
-    // it stays out of access logs and Referer headers.
     // No name in the text: anyone can register with someone else's address,
     // and a chosen name must not put their words in an email to that person.
     await this.mailer.send({
@@ -92,10 +101,15 @@ export class EmailVerificationService {
         'Bonjour,',
         '',
         `Pour confirmer votre adresse e-mail sur EpiVerse, ouvrez ce lien, valable ${ttlHours} heures :`,
-        `${baseUrl}/verify-email#token=${token}`,
+        link,
         '',
         "Si vous n'avez pas créé de compte, ignorez ce message.",
       ].join('\n'),
     });
+    await this.tokens
+      .cancelOlder(userId, 'email_verification', token)
+      .catch(() => {
+        this.logger.error('Older verification links could not be cancelled');
+      });
   }
 }
