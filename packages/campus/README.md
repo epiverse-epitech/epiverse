@@ -35,7 +35,7 @@ version dessinée dans Phaser a été essayée puis écartée : voir le commit 5
 src/index.ts             API publique du module
 src/createCampusGame.ts  création et destruction du jeu
 src/avatar/              avatar en calques : disposition des feuilles, chargement, animations,
-                         conteneur Avatar, catalogue (variantes, modèles)
+                         conteneur Avatar (vêtements teintés), catalogue (variantes, couleurs, modèles)
 src/assets/              registre des textures (TextureLoader.ts) ; atlases/ : atlas générés par
                          npm run atlases (ne pas modifier à la main)
 scripts/build-atlases.mjs  génération des atlas
@@ -67,11 +67,15 @@ modèle : à renseigner ici (attribution si CC-BY ou CC-BY-SA).
 
 ### Script (`scripts/build-atlases.mjs`, sans dépendance)
 
-- parcourt tous les `.json` de `resources/` et garde ceux qui décrivent un export (tailles,
-  directions, poses, animations, emplacements : le format de `paperdoll.json`, quel que soit le
-  nom du fichier). Les autres sont listés comme ignorés, avec la raison ;
+- parcourt tous les `.json` de `resources/` et garde ceux qui décrivent un export, quel que soit
+  le nom du fichier. Les autres sont listés comme ignorés, avec la raison. Deux formats :
+  - export de personnage (format de `paperdoll.json` : tailles, directions, poses, animations,
+    emplacements) : il donne le corps, calque `body` ;
+  - export d'équipement (format de `outfit.json`, l'archive « outfit » de PixelLab) : il donne un
+    calque par vêtement (voir Vêtements). Un vêtement qui n'est pas porté sur l'animation de
+    marche dans toutes ses directions est ignoré avec un avertissement ;
 - l'entité est le dossier sous `textures/entity/` (`player`) ; les images sont cherchées à côté
-  du descripteur (`poses/…`, `animations/…`) ;
+  du descripteur (`poses/…`, `animations/…`, ou `items/…` pour l'équipement) ;
 - produit un atlas par entité, calque et variante, nommé `<entité>_<calque>_<variante>`
   (`player_body_base.png` + `.json`, format « JSON hash » de Phaser). Deux exports qui
   donneraient le même nom arrêtent le script ;
@@ -102,15 +106,49 @@ Une entrée donne la clé Phaser (`key`), l'entité, le calque, la variante, les
 silhouette. L'avatar prend les textures de l'entité `player` dont le calque est déclaré dans
 `src/avatar/layers.ts`.
 
-Un nouvel export ou une nouvelle variante ne demande donc aucun changement de code : relancer
-`npm run atlases` et committer `src/assets/atlases/`. Seul un nouveau calque (vêtements) se déclare
-dans `src/avatar/layers.ts`, avec ses libellés dans `src/avatar/catalog.ts`. Taille d'affichage :
-`AVATAR_SCALE` dans `src/avatar/layout.ts`.
+Un nouvel export ne demande donc pas de code de chargement : relancer `npm run atlases` et
+committer `src/assets/atlases/`. Une nouvelle variante s'ajoute au catalogue
+(`src/avatar/catalog.ts`) pour apparaître dans le formulaire ; un nouveau calque se déclare dans
+`src/avatar/layers.ts`. Taille d'affichage : `AVATAR_SCALE` dans `src/avatar/layout.ts`.
 
-Vêtements : l'emplacement `top` (t-shirt blanc) annoncé par `paperdoll.json` n'a pas encore
-d'images ; le script l'ignore avec un avertissement. Hypothèse, à vérifier sur un vrai export : ses
-images seront rangées comme celles de la silhouette, le dossier du calque en dernier
-(`animations/2_Walking/south/top/1_white_t-shirt/00.png`, `poses/top/1_white_t-shirt/south.png`).
+L'emplacement `top` (t-shirt blanc) annoncé par `paperdoll.json` n'a jamais eu d'images : le
+script l'ignore avec un avertissement. Les vêtements viennent de l'export d'équipement.
+
+### Vêtements
+
+Un seul modèle de personnage (corps nu, `body`), et des vêtements par-dessus, chacun dans son
+calque. Ordre d'affichage, de bas en haut (`LAYERS`, repris de `draw_order` de `outfit.json`) :
+corps, bas (`bottoms`), chaussures (`shoes`), haut (`top`).
+
+Les vêtements sont **dessinés en blanc** et colorés au rendu : la couleur choisie est multipliée
+avec le dessin (teinte de Phaser), ce qui garde ses ombres. Un dessin donne donc toutes les
+couleurs. L'apparence (`AvatarLook`) porte une variante par calque et une couleur `#rrggbb` par
+vêtement ; une couleur mal formée donne du blanc.
+
+| Calque | Variantes | Description PixelLab |
+| --- | --- | --- |
+| `top` | `tshirt`, `sweat` | t-shirt blanc à manches courtes ; sweat à capuche blanc, capuche baissée |
+| `bottoms` | `pantalon` | pantalon blanc droit, à la cheville |
+| `shoes` | `baskets` | baskets basses blanches |
+
+Le catalogue (`src/avatar/catalog.ts`) propose 12 couleurs (`COLOR_OPTIONS`) et 3 modèles tout
+faits (`PRESETS`). Les identifiants PixelLab (personnage, vêtements) sont notés hors dépôt, à côté
+de l'export brut : ce sont des clés de téléchargement.
+
+Ajouter un vêtement (outil `character_equipment` de PixelLab, sur le personnage nu) :
+
+1. `make_item` avec l'emplacement et une description **blanche, sans motif** ; le nom de l'objet
+   devient l'identifiant de la variante (court, sans espace : `tshirt`) ;
+2. vérifier les 8 directions, puis `dress_animation` sur l'animation de marche en 8 directions
+   (la plus complète : c'est elle que le script garde pour le corps) ;
+3. télécharger l'archive « outfit » (`export_asset`, format `outfit`) et la décompresser dans
+   `resources/textures/entity/player/<dossier>/` (remplacer l'ancienne : elle contient tous les
+   vêtements) ;
+4. `npm run atlases`, puis ajouter la variante à `PART_OPTIONS`.
+
+Coût mesuré (décembre 2026, personnage 64 px, marche de 8 images × 8 directions) : 6 générations
+pour dessiner un vêtement, 28 pour le porter sur la marche, soit 34 par vêtement. Faire un seul
+vêtement d'abord en essai : le prix de `dress_animation` est proportionnel au nombre de vêtements.
 
 Le schéma MongoDB (`position.direction`) ne connaît que 4 directions : à la sauvegarde de la
 position, étendre l'énumération ou arrondir les diagonales.
