@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 // Fusionne les images des exports de personnages en atlas de textures Phaser.
 //
-// Entrée : resources/ (non suivi par Git). Tous les fichiers .json y sont lus ; ceux qui décrivent
-// un export de personnage (tailles, directions, poses, animations, emplacements : le format de
-// paperdoll.json, quel que soit le nom du fichier) sont traités, les autres ignorés. Les images
-// sont cherchées à côté du fichier : poses/<calque>/<direction>.png et
-// animations/<n>_<action>/<direction>/<calque>/<numéro>.png.
+// Entrée : resources/ (non suivi par Git). Tous les fichiers .json y sont lus ; deux formats sont
+// traités, quel que soit le nom du fichier, les autres JSON sont ignorés. Les images sont cherchées
+// à côté du fichier.
+// - Export de personnage (format de paperdoll.json : tailles, directions, poses, animations,
+//   emplacements) : poses/<calque>/<direction>.png et
+//   animations/<n>_<action>/<direction>/<calque>/<numéro>.png. Donne le corps (calque body).
+// - Export d'équipement (format de outfit.json, l'archive « outfit » de PixelLab) : un calque par
+//   vêtement, items/<dossier>/rotations/<direction>.png et
+//   items/<dossier>/animations/<animation>/<direction>/frame_NNN.png. Les vêtements sont alignés
+//   pixel pour pixel sur le corps nu (bare/), qui sert à mesurer la silhouette.
 // L'entité est le dossier placé sous resources/textures/entity/ (ex. « player »).
 //
 // Sortie : src/assets/atlases/ (suivi par Git), un atlas par entité, calque et variante, nommé
@@ -62,9 +67,10 @@ function main() {
       console.log(`· ${rel(file)} : JSON invalide, ignoré`);
       continue;
     }
-    const problem = exportProblem(json);
+    const kind = isOutfit(json) ? 'outfit' : 'paperdoll';
+    const problem = kind === 'outfit' ? outfitProblem(json) : exportProblem(json);
     if (problem) {
-      console.log(`· ${rel(file)} : pas un export de personnage (${problem}), ignoré`);
+      console.log(`· ${rel(file)} : pas un export de personnage ni d'équipement (${problem}), ignoré`);
       continue;
     }
     const entity = entityOf(file, inDir);
@@ -72,13 +78,17 @@ function main() {
       console.warn(`! ${rel(file)} : hors de textures/entity/<entité>/, ignoré`);
       continue;
     }
-    exports.push({ file, entity, paperdoll: json });
+    exports.push({ file, entity, [kind]: json });
   }
   if (exports.length === 0) fail(`aucun export de personnage trouvé dans ${rel(inDir)}`);
 
   // 2. Lister les atlas à produire et vérifier que leurs noms sont uniques
-  const jobs = exports.flatMap(({ file, entity, paperdoll }) =>
-    layersOf(paperdoll).map((l) => ({ ...l, file, entity, paperdoll, name: identifier(`${entity}_${l.layer}_${l.variant}`) })),
+  const jobs = exports.flatMap((source) =>
+    (source.outfit ? outfitLayers(source.outfit) : layersOf(source.paperdoll)).map((l) => ({
+      ...l,
+      ...source,
+      name: identifier(`${source.entity}_${l.layer}_${l.variant}`),
+    })),
   );
   const seen = new Map();
   for (const job of jobs) {
@@ -94,16 +104,21 @@ function main() {
   let written = 0;
   for (const job of jobs) {
     const root = dirname(job.file);
-    const directions = job.paperdoll.directions.map((n) => [n, COMPASS[n] ?? fail(`${rel(job.file)} : direction inconnue « ${n} »`)]);
-    if (!existsSync(posePath(root, job.folder, directions[0][0]))) {
+    const source = job.outfit ?? job.paperdoll;
+    const directions = source.directions.map((n) => [n, COMPASS[n] ?? fail(`${rel(job.file)} : direction inconnue « ${n} »`)]);
+    const pose = job.outfit ? rotationPath(root, job.folder, directions[0][0]) : posePath(root, job.folder, directions[0][0]);
+    if (!existsSync(pose)) {
       console.warn(`! ${job.name} : pas d'images (${job.folder}), variante ignorée`);
       continue;
     }
     if (!silhouettes.has(job.file)) {
-      silhouettes.set(job.file, measure(directions.map(([n]) => readPng(posePath(root, 'base', n)))));
+      // Export d'équipement : mesurée sur le corps nu, identique au corps de l'export de personnage
+      const body = (n) => (job.outfit ? rotationPath(root, 'bare', n) : posePath(root, 'base', n));
+      silhouettes.set(job.file, measure(directions.map(([n]) => readPng(body(n)))));
     }
     const silhouette = silhouettes.get(job.file);
-    const frames = framesOf(job, root, directions, silhouette);
+    const frames = job.outfit ? outfitFrames(job, root, directions, silhouette) : framesOf(job, root, directions, silhouette);
+    if (!frames) continue; // vêtement pas encore porté sur toutes ses animations (averti)
     const { width, height, placed } = pack(frames);
     const meta = {
       texture: job.name,
@@ -137,11 +152,22 @@ function findJsonFiles(dir) {
   return found;
 }
 
+function isObject(v) {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+function isNumber(v) {
+  return typeof v === 'number' && v > 0;
+}
+function isString(v) {
+  return typeof v === 'string' && v.length > 0;
+}
+/** Dossier relatif qui reste sous l'export (ni absolu, ni « .. »). */
+function isFolder(v) {
+  return isString(v) && !v.startsWith('/') && !v.split(/[\\/]/).includes('..');
+}
+
 /** Raison pour laquelle un JSON n'est pas un export de personnage, ou null s'il en est un. */
 function exportProblem(json) {
-  const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
-  const isNumber = (v) => typeof v === 'number' && v > 0;
-  const isString = (v) => typeof v === 'string' && v.length > 0;
   if (!isObject(json)) return "pas un objet";
   if (!isObject(json.size) || !isNumber(json.size.width) || !isNumber(json.size.height)) return 'size';
   if (!Array.isArray(json.directions) || json.directions.length === 0 || !json.directions.every(isString)) return 'directions';
@@ -158,6 +184,27 @@ function exportProblem(json) {
       json.slots.every((s) => isString(s?.name) && Array.isArray(s.variants) && s.variants.every((v) => isString(v?.name) && isString(v?.folder))))
   ) {
     return 'slots';
+  }
+  return null;
+}
+
+/** Un export d'équipement se reconnaît à son ordre d'empilement et à sa liste de vêtements. */
+function isOutfit(json) {
+  return isObject(json) && json.draw_order !== undefined && json.items !== undefined;
+}
+
+/** Raison pour laquelle un outfit.json n'est pas utilisable, ou null. */
+function outfitProblem(json) {
+  if (!isObject(json.canvas) || !isNumber(json.canvas.width) || !isNumber(json.canvas.height)) return 'canvas';
+  if (!Array.isArray(json.directions) || json.directions.length === 0 || !json.directions.every(isString)) return 'directions';
+  if (!Array.isArray(json.items) || !json.items.every((i) => isString(i?.item_id) && isString(i.slot) && isString(i.name) && isFolder(i.folder))) {
+    return 'items';
+  }
+  if (
+    !Array.isArray(json.animations) ||
+    !json.animations.every((a) => isString(a?.name) && isFolder(a.folder) && isObject(a.framing) && isObject(a.directions))
+  ) {
+    return 'animations';
   }
   return null;
 }
@@ -199,20 +246,71 @@ function framesOf(job, root, directions, silhouette) {
       const canvas = animation.canvas[name];
       if (!canvas) continue; // cette animation n'existe pas dans cette direction
       const dir = join(root, 'animations', animation.folder, name, job.folder);
-      const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.png')).sort() : [];
-      if (files.length === 0) fail(`aucune image dans ${rel(dir)}`);
-      files.forEach((file, index) => {
-        const image = readPng(join(dir, file));
-        if (image.width !== canvas.width || image.height !== canvas.height) {
-          fail(`${rel(join(dir, file))} : ${image.width}×${image.height}, attendu ${canvas.width}×${canvas.height}`);
-        }
-        // Le personnage est décalé de (dx, dy) dans la toile de l'animation
-        const id = `${ACTIONS[action] ?? identifier(action)}/${direction}/${String(index).padStart(2, '0')}`;
-        frames.push(frame(id, image, poseWidth / 2 + canvas.dx, silhouette.feetY + canvas.dy));
-      });
+      frames.push(...animationFrames(dir, canvas, `${ACTIONS[action] ?? identifier(action)}/${direction}`, poseWidth, silhouette));
     }
   }
   return frames;
+}
+
+/** Calques d'un export d'équipement : un par vêtement (le corps vient de l'export de personnage). */
+function outfitLayers(outfit) {
+  return outfit.items.map((item) => ({ layer: identifier(item.slot), variant: identifier(item.name), folder: item.folder, item }));
+}
+
+/**
+ * Images d'un vêtement : une pose de repos par direction, puis les images de chaque animation.
+ * Pour chaque action, on prend l'animation qui couvre le plus de directions, comme pour le corps.
+ * Le vêtement doit y être porté dans toutes ses directions, sinon le joueur le perdrait en
+ * marchant : null (variante ignorée) tant qu'il ne l'est pas.
+ */
+function outfitFrames(job, root, directions, silhouette) {
+  const { outfit, item } = job;
+  const covered = (animation) => Object.keys(animation.framing).length;
+  const animations = new Map();
+  for (const animation of outfit.animations) {
+    const action = ACTIONS[animation.name] ?? identifier(animation.name);
+    const best = animations.get(action);
+    if (!best || covered(animation) > covered(best)) animations.set(action, animation);
+  }
+  for (const animation of animations.values()) {
+    const missing = Object.keys(animation.framing).filter((n) => !animation.directions[n]?.items_on?.includes(item.item_id));
+    if (missing.length > 0) {
+      console.warn(`! ${job.name} : pas porté sur « ${animation.name} » (${missing.join(', ')}), variante ignorée`);
+      return null;
+    }
+  }
+
+  const poseWidth = outfit.canvas.width;
+  const frames = [];
+  for (const [name, direction] of directions) {
+    frames.push(frame(`idle/${direction}`, readPng(rotationPath(root, item.folder, name)), poseWidth / 2, silhouette.feetY));
+    for (const [action, animation] of animations) {
+      const canvas = animation.framing[name];
+      if (!canvas) continue; // cette animation n'existe pas dans cette direction
+      const dir = join(root, item.folder, 'animations', animation.folder, name);
+      const images = animationFrames(dir, canvas, `${action}/${direction}`, poseWidth, silhouette);
+      const expected = animation.directions[name]?.frames;
+      if (expected !== undefined && images.length !== expected) fail(`${rel(dir)} : ${images.length} images, attendu ${expected}`);
+      frames.push(...images);
+    }
+  }
+  return frames;
+}
+
+/**
+ * Images d'une animation dans une direction (ordre des noms de fichiers), nommées <prefix>/00…
+ * Le personnage est décalé de (dx, dy) dans la toile de l'animation : l'ancrage suit.
+ */
+function animationFrames(dir, canvas, prefix, poseWidth, silhouette) {
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.png')).sort() : [];
+  if (files.length === 0) fail(`aucune image dans ${rel(dir)}`);
+  return files.map((file, index) => {
+    const image = readPng(join(dir, file));
+    if (image.width !== canvas.width || image.height !== canvas.height) {
+      fail(`${rel(join(dir, file))} : ${image.width}×${image.height}, attendu ${canvas.width}×${canvas.height}`);
+    }
+    return frame(`${prefix}/${String(index).padStart(2, '0')}`, image, poseWidth / 2 + canvas.dx, silhouette.feetY + canvas.dy);
+  });
 }
 
 /**
@@ -221,6 +319,11 @@ function framesOf(job, root, directions, silhouette) {
  */
 function posePath(root, folder, direction) {
   return join(root, 'poses', folder, `${direction}.png`);
+}
+
+/** Image de repos dans un export d'équipement (corps nu « bare » ou dossier d'un vêtement). */
+function rotationPath(root, folder, direction) {
+  return join(root, folder, 'rotations', `${direction}.png`);
 }
 
 /** Bas des pieds et taille de la silhouette, sur toutes les directions. */
