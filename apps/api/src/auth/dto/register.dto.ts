@@ -20,8 +20,9 @@ export class RegisterDto {
   email!: string;
 
   @ApiProperty({
-    example: 'Lovelace1815',
-    description: 'At least 8 characters, one uppercase letter and one digit.',
+    example: 'analytical engine 1843',
+    description:
+      '15 to 128 characters. Spaces and passphrases are allowed; no uppercase letter or digit is required.',
   })
   @IsPassword()
   password!: string;
