@@ -22,6 +22,7 @@ env:
   # À ajuster si le squelette utilise d'autres dossiers (mêmes valeurs que .env et deploy.yml)
   API_DIR: apps/api
   APP_DIR: apps/app
+  CAMPUS_DIR: packages/campus
   NODE_VERSION: "24"
 
 jobs:
@@ -31,20 +32,25 @@ jobs:
     outputs:
       api: ${{ steps.detect.outputs.api }}
       app: ${{ steps.detect.outputs.app }}
+      campus: ${{ steps.detect.outputs.campus }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 verified
       - id: detect
         run: |
           api=false
           app=false
+          campus=false
           if [ -f "$API_DIR/package.json" ]; then api=true; fi
           if [ -f "$APP_DIR/package.json" ]; then app=true; fi
+          if [ -f "$CAMPUS_DIR/package.json" ]; then campus=true; fi
           echo "api=$api" >> "$GITHUB_OUTPUT"
           echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "campus=$campus" >> "$GITHUB_OUTPUT"
           {
             echo "### Applications détectées"
             echo "- API ($API_DIR) : $api"
             echo "- App Expo ($APP_DIR) : $app"
+            echo "- Campus 2.5D ($CAMPUS_DIR) : $campus"
           } >> "$GITHUB_STEP_SUMMARY"
 
   secrets:
@@ -174,6 +180,36 @@ jobs:
       - name: Audit des dépendances de production (faille élevée ou critique = bloquant)
         run: npm audit --omit=dev --audit-level=high
 
+  campus:
+    name: Campus 2.5D — types, tests, build, audit
+    needs: detect
+    if: needs.detect.outputs.campus == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ env.CAMPUS_DIR }}
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 verified
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 verified
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.CAMPUS_DIR }}/package-lock.json
+      - name: Installer les dépendances
+        run: npm ci
+      - name: Vérification des types
+        run: npm run typecheck
+      # Le script test arrive avec la #205 : d'ici là, l'étape ne lance rien.
+      - name: Tests
+        run: npm run test --if-present
+      - name: Build de production (Vite)
+        run: npm run build
+      - name: Audit des dépendances de production (faille élevée ou critique = bloquant)
+        run: npm audit --omit=dev --audit-level=high
+
   images:
     name: Images Docker (build de contrôle)
     needs: [detect, api, app]
@@ -236,7 +272,7 @@ jobs:
     # GitHub considère les jobs skipped comme réussis : les cas attendus
     # doivent donc être explicitement vérifiés.
     if: always()
-    needs: [detect, secrets, api, app, images, infrastructure]
+    needs: [detect, secrets, api, app, campus, images, infrastructure]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -252,6 +288,8 @@ jobs:
           APP_PRESENT: ${{ needs.detect.outputs.app }}
           API_RESULT: ${{ needs.api.result }}
           APP_RESULT: ${{ needs.app.result }}
+          CAMPUS_PRESENT: ${{ needs.detect.outputs.campus }}
+          CAMPUS_RESULT: ${{ needs.campus.result }}
           IMAGES_RESULT: ${{ needs.images.result }}
         run: |
           set -euo pipefail
@@ -276,6 +314,11 @@ jobs:
             expect "$APP_RESULT" success "Tests Expo"
           else
             expect "$APP_RESULT" skipped "Expo absent"
+          fi
+          if [ "$CAMPUS_PRESENT" = true ]; then
+            expect "$CAMPUS_RESULT" success "Campus 2.5D"
+          else
+            expect "$CAMPUS_RESULT" skipped "Campus absent"
           fi
           if [ "$EVENT_NAME" = pull_request ] && { [ "$API_PRESENT" = true ] || [ "$APP_PRESENT" = true ]; }; then
             expect "$IMAGES_RESULT" success "Build Docker de la PR"
