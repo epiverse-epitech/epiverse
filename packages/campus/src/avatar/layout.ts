@@ -21,10 +21,12 @@ export const TURN_STEP_MS = 800;
 export const WALK_FRAME_RATE = 10;
 
 /**
- * Échelle d'affichage du dessin dans le monde (tuiles de 32 px). Au zoom de jeu (×2), un pixel du
- * dessin couvre 2 × AVATAR_SCALE pixels de l'écran : une valeur entière garde des pixels réguliers.
+ * Échelle d'affichage du dessin dans le monde. À 1, un pixel du dessin = un pixel du monde, comme
+ * les tuiles du campus (16 px ≈ 45 cm, src/world/types.ts) : l'avatar et le décor ont des pixels
+ * de même taille. Au zoom de jeu (×2), un pixel du dessin couvre 2 × AVATAR_SCALE pixels de
+ * l'écran : une valeur entière garde des pixels réguliers.
  */
-export const AVATAR_SCALE = 0.75;
+export const AVATAR_SCALE = 1;
 
 /** Silhouette de l'avatar dans le monde (en pixels du monde), mesurée par le script sur le dessin. */
 const silhouette = TextureLoader.get(textureName('body', DEFAULT_LOOK.parts.body)).silhouette;

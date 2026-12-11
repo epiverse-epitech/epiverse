@@ -8,7 +8,10 @@ import { showToast } from './toast';
 const parent = document.getElementById('app');
 if (!parent) throw new Error('Élément #app introuvable dans index.html');
 
-const screen = new URLSearchParams(location.search).get('ecran');
+const params = new URLSearchParams(location.search);
+const screen = params.get('ecran');
+/** Carte de départ du campus (?carte=hall, ?carte=amphi), pour aller droit à une salle. */
+const startMap = params.get('carte') ?? undefined;
 
 /** Monte l'écran demandé et renvoie de quoi le démonter. */
 function mount(target: HTMLElement): () => void {
@@ -28,6 +31,7 @@ function mountCampus(target: HTMLElement): () => void {
   const game = createCampusGame(target, {
     debug: true,
     look,
+    startMap,
     onEnterBuilding: (buildingId) => {
       if (buildingId !== 'dressing-room') {
         showToast(`Entrée : ${buildingId} (la page de l'organisation s'ouvrirait ici)`);
@@ -58,7 +62,9 @@ function mountMenu(target: HTMLElement): () => void {
     font: '17px system-ui, sans-serif',
   });
   menu.innerHTML = `
-    <a href="?ecran=campus">Campus (carte et déplacements)</a>
+    <a href="?ecran=campus">Campus : parvis d'Epitech Lyon</a>
+    <a href="?ecran=campus&carte=hall">Campus : hall</a>
+    <a href="?ecran=campus&carte=amphi">Campus : amphithéâtre</a>
     <a href="?ecran=creation">Création d'avatar</a>
   `;
   menu.querySelectorAll('a').forEach((link) => Object.assign(link.style, { color: '#9fd3f0', padding: '10px 0' }));

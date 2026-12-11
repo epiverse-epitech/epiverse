@@ -18,8 +18,16 @@ export interface CampusGameOptions {
   /** Apparence de départ de l'avatar. */
   look?: AvatarLook;
   /**
-   * Campus : l'avatar est arrivé à la porte d'un bâtiment. Identifiants actuels : 'ecole', 'asso',
-   * 'entreprise', 'bde' et 'dressing-room' (cabine d'essayage). C'est l'app qui décide quoi afficher.
+   * Campus : carte de départ ('parvis' par défaut, 'hall', 'amphi') et, si besoin, point d'arrivée
+   * sur cette carte (par défaut, le premier qu'elle déclare).
+   */
+  startMap?: string;
+  startSpawn?: string;
+  /**
+   * Campus : l'avatar est entré dans un endroit géré par l'app. Identifiants actuels :
+   * 'dressing-room' (vestiaire du hall : cabine d'essayage) et 'ecole' (accueil du hall). C'est
+   * l'app qui décide quoi afficher. Les portes entre cartes (parvis, hall, amphithéâtre) sont
+   * gérées par le jeu lui-même.
    */
   onEnterBuilding?: (buildingId: string) => void;
 }
@@ -120,5 +128,6 @@ export function createCampusGame(parent: HTMLElement, options: CampusGameOptions
 
 function scenesFor(options: CampusGameOptions): Phaser.Scene[] {
   const look = options.look ?? DEFAULT_LOOK;
-  return options.screen === 'creator' ? [new CreatorPreviewScene({ look })] : [new AvatarScene(look)];
+  if (options.screen === 'creator') return [new CreatorPreviewScene({ look })];
+  return [new AvatarScene(look, { map: options.startMap, spawn: options.startSpawn })];
 }
