@@ -4,14 +4,25 @@ import { preloadAvatarSheets } from '../avatar/assets';
 import { PRESETS } from '../avatar/catalog';
 import { DEFAULT_LOOK } from '../avatar/layers';
 import { ROUTE_CENTER, routeAt } from '../bench/route';
-import { drawPlaceholderMap } from '../world/placeholderMap';
+import { preloadEnvironment } from '../world/environment';
+import { MAPS, START } from '../world/maps';
+import type { MapDefinition } from '../world/types';
+import { World } from '../world/World';
 
 /** Zoom fixe de la mesure : le même sur tous les appareils. */
 export const BENCHMARK_ZOOM = 1;
 
+/** Carte de la mesure : celle de l'arrivée sur le campus (le parvis). */
+function benchmarkMap(): MapDefinition {
+  const def = MAPS[START.map];
+  if (!def) throw new Error(`[campus] carte « ${START.map} » inconnue`);
+  return def;
+}
+
 /**
- * Scène de référence pour mesurer les performances : la carte du campus et un nombre donné
- * d'avatars qui marchent sur des trajets fixes. La caméra ne bouge pas et les gestes sont ignorés.
+ * Scène de référence pour mesurer les performances : la carte d'arrivée du campus et un nombre
+ * donné d'avatars qui marchent sur des trajets fixes. La caméra ne bouge pas et les gestes sont
+ * ignorés.
  * Les mêmes décors et le même avatar que le campus, sans le suivi de caméra.
  */
 export class BenchmarkScene extends Phaser.Scene {
@@ -26,10 +37,11 @@ export class BenchmarkScene extends Phaser.Scene {
 
   preload(): void {
     preloadAvatarSheets(this);
+    preloadEnvironment(this, benchmarkMap().place);
   }
 
   create(): void {
-    drawPlaceholderMap(this, BENCHMARK_ZOOM);
+    new World(this, benchmarkMap());
     this.elapsed = 0;
     this.avatars = Array.from({ length: this.count }, (_, index) => {
       const look = PRESETS[index % PRESETS.length]?.look ?? DEFAULT_LOOK;
