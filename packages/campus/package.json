@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "atlases": "node scripts/build-atlases.mjs"
+    "atlases": "node scripts/build-atlases.mjs",
+    "environment": "node scripts/build-environment.mjs"
   },
   "dependencies": {
     "phaser": "4.2.1"
