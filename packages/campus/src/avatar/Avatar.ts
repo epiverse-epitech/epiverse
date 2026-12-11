@@ -29,6 +29,9 @@ export class Avatar extends Phaser.GameObjects.Container {
     this.texture = acquireLook(scene, look);
     this.sprite = new Phaser.GameObjects.Sprite(scene, 0, 0, this.texture, 'idle/down');
     this.sprite.setScale(AVATAR_SCALE);
+    // Coins du sprite calés sur les pixels de l'écran, même au zoom ×2 (par défaut, Phaser ne les
+    // arrondit qu'au zoom ×1) : un avatar à mi-pixel garde des pixels de même largeur.
+    this.sprite.setVertexRoundMode('fullAuto');
     this.add(this.sprite);
 
     const game = scene.game;
