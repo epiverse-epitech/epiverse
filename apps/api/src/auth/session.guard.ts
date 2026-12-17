@@ -13,8 +13,7 @@ import { Request } from 'express';
 import { EnvironmentVariables } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountDto } from './dto/account.dto';
-import { hashSessionToken } from './session-token';
-import { isOpenAccount } from './account-state';
+import { findOpenSession } from './session-lookup';
 
 type AuthenticatedRequest = Request & {
   account?: AccountDto;
@@ -49,50 +48,23 @@ export class SessionGuard implements CanActivate {
       throw new UnauthorizedException('Authentication required');
     }
 
-    // Only the hash is stored, so the lookup is done on the hash of the token.
-    const session = await this.prisma.user_session.findUnique({
-      where: { token_hash: hashSessionToken(token) },
-      select: {
-        id: true,
-        revoked_at: true,
-        expires_at: true,
-        users: {
-          select: {
-            id: true,
-            public_id: true,
-            email: true,
-            first_name: true,
-            last_name: true,
-            is_active: true,
-            deleted_at: true,
-            // Read in the same query: the acceptance of the current version, if any.
-            user_cgu_acceptance: {
-              where: {
-                version: this.config.get('CGU_VERSION', { infer: true }),
-              },
-              select: { version: true },
-            },
-          },
-        },
-      },
-    });
-    if (
-      !session ||
-      session.revoked_at ||
-      session.expires_at <= new Date() ||
-      !isOpenAccount(session.users)
-    ) {
+    const session = await findOpenSession(
+      this.prisma,
+      token,
+      this.config.get('CGU_VERSION', { infer: true }),
+    );
+    if (!session) {
       throw new UnauthorizedException('Authentication required');
     }
 
-    request.sessionId = session.id;
-    request.userId = session.users.id;
-    request.cguAccepted = session.users.user_cgu_acceptance.length > 0;
+    request.sessionId = session.sessionId;
+    request.userId = session.userId;
+    request.cguAccepted = session.cguAccepted;
     request.account = {
-      id: session.users.public_id,
-      email: session.users.email,
-      firstName: session.users.first_name,
-      lastName: session.users.last_name,
+      id: session.publicId,
+      email: session.email,
+      firstName: session.firstName,
+      lastName: session.lastName,
     };
 
     const allowPendingCgu = this.reflector.getAllAndOverride<boolean>(

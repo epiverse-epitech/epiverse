@@ -192,6 +192,45 @@ Each business domain gets its own Nest module (`auth`, `users`, `events`, …), 
 - No route revokes all the sessions of an account yet (for a password change or a stolen device).
 - Expired and revoked rows are never deleted; a cleanup job will be needed.
 
+## Campus realtime
+
+Module `src/campus/` (#148): realtime rooms of the 2.5D campus, one room per map (`parvis`, `hall`, `amphi`, as in `packages/campus`). Socket.IO, namespace `/campus`, path `/api/socket.io`, so it goes through the same proxy rule as the API.
+
+```ts
+import { io } from 'socket.io-client';
+
+const socket = io('/campus', { path: '/api/socket.io', auth: { token } }); // the session token of the API
+const { players } = await socket.emitWithAck('join', { mapId: 'hall', x: 4, y: 5, direction: 'down' });
+socket.emit('move', { x: 4.5, y: 5, direction: 'right' });
+socket.on('joined', (player) => {}); // { id, displayName, x, y, direction }
+socket.on('moved', (player) => {});
+socket.on('left', ({ id }) => {});
+```
+
+| Client sends | Answer | Notes |
+|---|---|---|
+| `join { mapId, x, y, direction }` | `{ players }` or `{ error }` | Leaves the previous map. Errors: `Unknown map`, `Invalid position`, `Too many requests` (over 5 a second). Checks the session again. |
+| `move { x, y, direction }` | nothing, or `{ error }` | Sent to the other players of the map as `moved`. Over 20 a second, moves are dropped. `Join a map first` before any join. |
+| `leave` | `{ ok: true }` | The others receive `left`. |
+| `ping` | `'pong'` | |
+
+- **Access.** The connection is refused (`connect_error`) without a valid session (`Authentication required`) or without the current terms (`The current terms of use must be accepted`). Same rule as `SessionGuard`: both use `findOpenSession` (`src/auth/session-lookup.ts`).
+- **Session end.** The connection closes when the session expires, and when a revoked session is seen: at each join, and on moves at most every 30 seconds.
+- **Positions.** In tiles, decimals allowed, from 0 to 1000, direction `up`, `down`, `left` or `right` (`docs/database/Plateforme_2D_MongoDB.md`).
+- **Players.** Public id and `displayName` (first name and initial, e.g. `Ada L.`), never the e-mail.
+- **One connection per account.** A new connection closes the previous one; the others see it leave and come back.
+- Messages over 16 KB are refused.
+
+### Known limits
+
+- Presence is kept in memory: one API instance only. Several instances will need the Socket.IO Redis adapter and the positions in Redis, as the 2D platform document plans.
+- Positions are not saved in MongoDB (`world.characters`) yet: a player gives their position when joining.
+- Positions are not checked against walls or the size of each map: only from 0 to 1000 tiles.
+- The map list is written twice (here and in `packages/campus`) until it comes from MongoDB (`world.maps`).
+- A logout closes the realtime connection only at the next check (join, or a move after 30 seconds).
+- Opening connections is not rate limited by the API (the Socket.IO handshake bypasses Nest): to limit at the proxy.
+- The display name ignores `users.visibility`; to decide with the front (2D platform document, personal data).
+
 ## Rate limiting
 
 - Every route accepts `RATE_LIMIT_MAX` requests per client and per route during a window of `RATE_LIMIT_TTL_SECONDS`.
