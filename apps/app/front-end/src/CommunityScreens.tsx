@@ -52,15 +52,16 @@ export function CommunityScreens({ page, onNavigate }: { page: CommunityPage; on
   const [decision, setDecision] = useState<'accept' | 'decline' | null>(null)
   const [declineReason, setDeclineReason] = useState('Pas disponible à ce créneau')
   const [message, setMessage] = useState('')
-  const [activeFilter, setActiveFilter] = useState('Toutes')
+  const [associationFilter, setAssociationFilter] = useState('Toutes')
+  const [notificationFilter, setNotificationFilter] = useState('Toutes')
   const [globalQuery, setGlobalQuery] = useState('')
   const [readAll, setReadAll] = useState(false)
   const [sessionDetail, setSessionDetail] = useState<(typeof sessions)[number] | null>(null)
 
   const filteredResources = useMemo(() => resources.filter(item =>
     (category === 'Tous' || (category === 'Enregistrés' ? saved.includes(item.id) : item.category === category)) &&
-    `${item.title} ${item.type}`.toLowerCase().includes(resourceQuery.toLowerCase())), [category, resourceQuery])
-  const filteredNotifications = notifications.filter(item => activeFilter === 'Toutes' || item.group === activeFilter)
+    `${item.title} ${item.type}`.toLowerCase().includes(resourceQuery.toLowerCase())), [category, resourceQuery, saved])
+  const filteredNotifications = notifications.filter(item => notificationFilter === 'Toutes' || item.group === notificationFilter)
   const closeRequest = () => { setSelectedRequest(null); setDecision(null); setMessage('') }
 
   return <section className="community-screen">
@@ -92,7 +93,7 @@ export function CommunityScreens({ page, onNavigate }: { page: CommunityPage; on
         {following.includes(selectedAssociation.id) && <div className="community-notice">✓ Tu suis {selectedAssociation.name}. Tu seras notifié de ses nouveaux événements.</div>}
         <h3>Prochains événements</h3><div className="resource-row"><span className="resource-row-icon">📅</span><span className="resource-row-copy"><strong>Hackathon Junior 2026</strong><small>Samedi 18 mai · 18h · Bât. C</small></span></div>
         <button className="community-back" onClick={() => setSelectedAssociation(null)}>← Retour à l’annuaire</button>
-      </div> : <><div className="community-search"><span>⌕</span><input placeholder="Nom, école…" aria-label="Rechercher une association" value={globalQuery} onChange={e => setGlobalQuery(e.target.value)} /></div><div className="community-chips">{['Toutes', 'Tech', 'Sport', 'Engagé', 'Culture'].map(item => <button className={activeFilter === item ? 'active' : ''} key={item} onClick={() => setActiveFilter(item)}>{item}</button>)}</div><div className="community-section-title"><h2>À la une cette semaine</h2></div><div className="community-feature association-feature"><span>✦ À LA UNE</span><h2>Epitech Lyon Coding</h2><p>348 membres · 12 événements ce mois</p><button onClick={() => setSelectedAssociation(associations[0])}>Voir le profil →</button></div><div className="community-section-title"><h2>Près de toi · Lyon</h2></div><div className="association-list">{associations.filter(item => `${item.name} ${item.school} ${item.tags.join(' ')}`.toLowerCase().includes(globalQuery.toLowerCase()) && (activeFilter === 'Toutes' || item.tags.includes(activeFilter))).map(item => <button className="association-row" key={item.id} onClick={() => setSelectedAssociation(item)}><span className="association-avatar">{item.initials}</span><span className="resource-row-copy"><strong>{item.name}</strong><small>{item.school} · {item.members} membres</small></span><span className="association-count">{item.events} événements</span></button>)}</div></>}
+      </div> : <><div className="community-search"><span>⌕</span><input placeholder="Nom, école…" aria-label="Rechercher une association" value={globalQuery} onChange={e => setGlobalQuery(e.target.value)} /></div><div className="community-chips">{['Toutes', 'Tech', 'Sport', 'Engagé', 'Culture'].map(item => <button className={associationFilter === item ? 'active' : ''} key={item} onClick={() => setAssociationFilter(item)}>{item}</button>)}</div><div className="community-section-title"><h2>À la une cette semaine</h2></div><div className="community-feature association-feature"><span>✦ À LA UNE</span><h2>Epitech Lyon Coding</h2><p>348 membres · 12 événements ce mois</p><button onClick={() => setSelectedAssociation(associations[0])}>Voir le profil →</button></div><div className="community-section-title"><h2>Près de toi · Lyon</h2></div><div className="association-list">{associations.filter(item => `${item.name} ${item.school} ${item.tags.join(' ')}`.toLowerCase().includes(globalQuery.toLowerCase()) && (associationFilter === 'Toutes' || item.tags.includes(associationFilter))).map(item => <button className="association-row" key={item.id} onClick={() => setSelectedAssociation(item)}><span className="association-avatar">{item.initials}</span><span className="resource-row-copy"><strong>{item.name}</strong><small>{item.school} · {item.members} membres</small></span><span className="association-count">{item.events} événements</span></button>)}</div></>}
     </>}
     {page === 'Mentors' && <>
       <header className="community-heading"><div><p className="community-eyebrow">ESPACE MENTOR</p><h1>Bonjour Julien</h1><p>Voici ce qui se passe dans ton espace mentor.</p></div><span className="community-orb">✦</span></header>
@@ -111,7 +112,7 @@ export function CommunityScreens({ page, onNavigate }: { page: CommunityPage; on
     </>}
     {page === 'Notifications' && <>
       <header className="community-heading"><div><p className="community-eyebrow">TON ACTIVITÉ</p><h1>7 nouvelles</h1><p>Ne manque aucune information importante.</p></div><button className="community-text-button" onClick={() => setReadAll(true)}>Tout lire</button></header>
-      <div className="community-chips">{['Toutes', 'Stages', 'Mentor', 'Événements'].map(item => <button className={activeFilter === item ? 'active' : ''} key={item} onClick={() => setActiveFilter(item)}>{item}</button>)}</div><div className="community-section-title"><h2>Aujourd’hui</h2></div>
+      <div className="community-chips">{['Toutes', 'Stages', 'Mentor', 'Événements'].map(item => <button className={notificationFilter === item ? 'active' : ''} key={item} onClick={() => setNotificationFilter(item)}>{item}</button>)}</div><div className="community-section-title"><h2>Aujourd’hui</h2></div>
       <div className="notification-list">{filteredNotifications.map(item => <article className={item.unread && !readAll ? 'notification-row unread' : 'notification-row'} key={item.id}><span className="notification-icon">{item.icon}</span><div><strong>{item.title}</strong><small>{item.time}</small></div>{item.unread && !readAll && <span className="unread-dot" />}</article>)}</div>
       <div className="community-section-title"><h2>Hier</h2></div><p className="community-muted">Les notifications plus anciennes apparaîtront ici.</p>
     </>}
