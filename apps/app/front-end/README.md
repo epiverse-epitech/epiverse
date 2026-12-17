@@ -12,8 +12,12 @@ Adaptation web responsive du design mobile fourni : palette bleu marine / cyan /
 - Dashboard étudiant, recherche d’événements, détails et agenda.
 - Stages filtrables par catégorie et liste des stages enregistrés.
 - Profils mentors de démonstration et préférences du profil.
+- Hub de ressources : catégories, recherche, détail d’une ressource et sauvegardes.
+- Annuaire d’associations : recherche, profil, suivi et aperçu des prochains événements.
+- Espace mentor : tableau de bord, détail d’une demande, confirmation ou refus, liste et détail des sessions.
+- Boîte de notifications avec filtres et recherche globale avec suggestions et résultats.
 
-Les données sont fictives et les états restent en mémoire : un rechargement réinitialise la démo. Aucun compte n’est créé, aucun email ni demande n’est envoyé. Utiliser des données fictives dans les formulaires. Le mot de passe est effacé de l’état après soumission.
+Les données sont fictives et les états restent en mémoire : un rechargement réinitialise la démo. Aucun compte n’est créé, aucun email, adhésion, notification ni demande de mentorat n’est envoyé. Les actions de démonstration (sauvegarder, suivre une association, accepter ou décliner une demande) restent locales. Utiliser des données fictives dans les formulaires. Le mot de passe est effacé de l’état après soumission.
 
 Référence : [Figma mobile](https://www.figma.com/design/h3dEq1jxGALilFNKoPRhTg/smth?node-id=0-1). Adaptation réalisée à partir de la capture fournie, le fichier Figma n’étant pas accessible via les outils disponibles.
 
