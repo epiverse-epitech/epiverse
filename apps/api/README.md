@@ -283,7 +283,7 @@ Module `src/admin/` (#73, requirement FR-ADM-001). Every route needs the `admin`
 | `GET /api/admin/users?q=&page=` | 200 `{ items, page, pageSize, total }` | 50 accounts per page; `q` searches the e-mail and names. Each item: `{ id, email, firstName, lastName, roles, isActive, createdAt }`. |
 | `POST /api/admin/users/{id}/roles` | 200 with the account | `{ role }` gives a role. Already there: nothing changes. |
 | `DELETE /api/admin/users/{id}/roles/{role}` | 200 with the account | Takes a role. Not there: nothing changes. |
-| | 400 | Unknown role, or `student` / `mentor`, which follow the user's own choices. |
+| | 400 | Unknown role; `student` / `mentor`, which follow the user's own choices; `company_rep`, given by approving a recruiter request (see Recruiters). |
 | | 403 | Not admin, or a change of one's own roles: no account gives itself a privilege. |
 | | 404 | Unknown account. |
 
@@ -294,6 +294,26 @@ Module `src/admin/` (#73, requirement FR-ADM-001). Every route needs the `admin`
 docker compose exec postgres psql -U epiverse -d epiverse -c \
   "INSERT INTO user_role (user_id, role_id) SELECT u.id, r.id FROM users u, role r WHERE lower(u.email) = 'you@example.com' AND r.name = 'admin';"
 ```
+
+## Recruiters
+
+Modules `src/recruiters/` and `src/admin/` (#163). A recruiter account is validated by hand: it has no recruiter right until an admin approves it.
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/companies` | 200 `[{ id, name }]` sorted by name | |
+| `POST /api/me/paths/recruiter` | 200 `{ status: 'pending', company }` | `{ companyId }`. Attaches the account to the company (`users.company_id`) and waits for an admin. |
+| `GET /api/me/paths/recruiter` | 200 `{ status, company }` | `none`, `pending` or `approved`. |
+| | 400 | Unknown company, or an e-mail outside `company.domain` when the company has one. |
+| | 409 | A request is already pending or approved. |
+| `GET /api/admin/recruiter-requests` | 200 `[{ user, company }]` | Admin only; oldest first. |
+| `POST /api/admin/recruiter-requests/{userId}/approve` | 200 | Admin only. Gives `company_rep`. |
+| `POST /api/admin/recruiter-requests/{userId}/reject` | 200 | Admin only. Detaches the company; the account can ask again. |
+| | 403 / 404 | Not admin or one's own request; no pending request for that account. |
+
+- **Inactive until approved.** Pending means attached to a company without the `company_rep` role, so routes that need that role refuse the account.
+- **Audit.** `recruiter.requested` (by the account), `recruiter.approved` and `recruiter.rejected` (by the admin, with `payload: { companyId, before, after }`).
+- `company_rep` is never given through `POST /api/admin/users/{id}/roles`: only by approving a request, so a recruiter always has a company.
 
 ## Rate limiting
 

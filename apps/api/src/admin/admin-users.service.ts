@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { RECRUITER_ROLE } from '../recruiters/recruiter-state';
 import { AdminUserDto, AdminUserPageDto } from './dto/admin-user.dto';
 
 export const PAGE_SIZE = 50;
@@ -91,6 +92,11 @@ export class AdminUsersService {
       }
       if (target.id === adminId) {
         throw new ForbiddenException('You cannot change your own roles');
+      }
+      if (grant && roleName === RECRUITER_ROLE) {
+        throw new BadRequestException(
+          `${RECRUITER_ROLE} is given by approving a recruiter request`,
+        );
       }
       if (SELF_SERVICE_ROLES.has(roleName)) {
         throw new BadRequestException(

@@ -10,6 +10,7 @@ import { ProfilesModule } from './profiles/profiles.module';
 import { SchoolsModule } from './schools/schools.module';
 import { MentoringModule } from './mentoring/mentoring.module';
 import { AdminModule } from './admin/admin.module';
+import { RecruitersModule } from './recruiters/recruiters.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { AdminModule } from './admin/admin.module';
     SchoolsModule,
     MentoringModule,
     AdminModule,
+    RecruitersModule,
   ],
 })
 export class AppModule {}
