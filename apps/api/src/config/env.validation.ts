@@ -21,7 +21,7 @@ export enum NodeEnv {
 // Converts only a string made of digits ("8080").
 // Any other value ("abc", " 8080 ", "80.5") is left as is so that validation
 // rejects it, instead of silently fixing it.
-const toStrictInteger = ({ value }: { value: unknown }): unknown =>
+export const toStrictInteger = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
 
 export class EnvironmentVariables {

@@ -16,7 +16,7 @@ import { AccountDto } from './dto/account.dto';
 import { hashSessionToken } from './session-token';
 import { isOpenAccount } from './account-state';
 
-type AuthenticatedRequest = Request & {
+export type AuthenticatedRequest = Request & {
   account?: AccountDto;
   sessionId?: number;
   userId?: number;
