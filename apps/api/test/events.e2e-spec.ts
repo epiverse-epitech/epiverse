@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { event_status } from '../src/generated/prisma/client';
@@ -16,7 +17,9 @@ const TEST_DOMAIN = '@events.e2e.test';
 const TEST_ROLE = 'e2e_events_organiser';
 const WORKSHOP = { slug: 'e2e-events-workshop', name: 'E2E events workshop' };
 const TALK = { slug: 'e2e-events-talk', name: 'E2E events talk' };
-const TEST_CATEGORY_SLUGS = [WORKSHOP.slug, TALK.slug];
+// Only for the detail tests, so their events never show up in the lists.
+const DETAIL = { slug: 'e2e-events-detail', name: 'E2E events detail' };
+const TEST_CATEGORY_SLUGS = [WORKSHOP.slug, TALK.slug, DETAIL.slug];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HOUR = 60 * 60 * 1000;
@@ -83,7 +86,9 @@ describe('Events (e2e)', () => {
     prisma = app.get(PrismaService);
     await cleanUp();
 
-    await prisma.event_category.createMany({ data: [WORKSHOP, TALK] });
+    await prisma.event_category.createMany({
+      data: [WORKSHOP, TALK, DETAIL],
+    });
     // Same code as the fixtures (data/fixtures/generate.py). Permissions are
     // shared reference data: reused if present, and left in place afterwards.
     const permission = await prisma.permission.upsert({
@@ -383,6 +388,80 @@ describe('Events (e2e)', () => {
 
     it('refuses a request without a session', async () => {
       await list(undefined).expect(401);
+    });
+  });
+
+  describe('GET /api/events/:id', () => {
+    // Public id of each event, by name.
+    const ids: Record<string, string> = {};
+
+    beforeAll(async () => {
+      const detail = await prisma.event_category.findUniqueOrThrow({
+        where: { slug: DETAIL.slug },
+      });
+      const events: [string, event_status, number, number][] = [
+        ['Published', 'published', 24, 26],
+        ['Cancelled', 'cancelled', 24, 26],
+        ['Finished', 'published', -3, -1],
+        ['Draft', 'draft', 24, 26],
+      ];
+      for (const [name, status, startHours, endHours] of events) {
+        const event = await prisma.event.create({
+          data: {
+            name,
+            status,
+            event_category_id: detail.id,
+            datetime_start: hoursFromNow(startHours),
+            datetime_end: hoursFromNow(endHours),
+            created_by: organiser.id,
+          },
+          select: { public_id: true },
+        });
+        ids[name] = event.public_id;
+      }
+    });
+
+    const show = (token: string | undefined, id: string) => {
+      const call = request(app.getHttpServer()).get(`/api/events/${id}`);
+      if (token) call.set('Authorization', `Bearer ${token}`);
+      return call;
+    };
+
+    // A cancelled or finished event stays readable, so that people who
+    // registered can see what happened to it.
+    it.each(['Published', 'Cancelled', 'Finished'])(
+      'shows the %s event to any signed-in account',
+      async (name) => {
+        const response = await show(student.token, ids[name]).expect(200);
+
+        expect(response.body).toMatchObject({
+          id: ids[name],
+          name,
+          category: DETAIL,
+        });
+      },
+    );
+
+    it('shows a draft to its author', async () => {
+      const response = await show(organiser.token, ids.Draft).expect(200);
+
+      expect(response.body).toMatchObject({ id: ids.Draft, status: 'draft' });
+    });
+
+    it("answers for another account's draft as for an unknown event", async () => {
+      const draft = await show(student.token, ids.Draft).expect(404);
+      const unknown = await show(student.token, randomUUID()).expect(404);
+
+      expect(draft.body.message).toBe('Event not found');
+      expect(unknown.body.message).toBe(draft.body.message);
+    });
+
+    it('refuses an id that is not a UUID', async () => {
+      await show(student.token, 'not-a-uuid').expect(400);
+    });
+
+    it('refuses a request without a session', async () => {
+      await show(undefined, ids.Published).expect(401);
     });
   });
 });

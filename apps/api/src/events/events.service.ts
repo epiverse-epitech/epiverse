@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEventDto } from './dto/create-event.dto';
@@ -81,6 +85,22 @@ export class EventsService {
       this.prisma.event.count({ where }),
     ]);
     return { items: events.map(toEventDto), total };
+  }
+
+  // Any event except the drafts of other accounts, which get the same answer
+  // as an unknown id so that their existence is not revealed.
+  async findOne(publicId: string, userId: number): Promise<EventDto> {
+    const event = await this.prisma.event.findFirst({
+      where: {
+        public_id: publicId,
+        OR: [{ status: { not: 'draft' } }, { created_by: userId }],
+      },
+      select: EVENT_FIELDS,
+    });
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    return toEventDto(event);
   }
 }
 

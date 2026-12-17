@@ -1,9 +1,19 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -49,5 +59,25 @@ export class EventsController {
   @ApiForbiddenResponse({ description: 'Terms of use not accepted.' })
   list(@Query() query: ListEventsQueryDto): Promise<EventListDto> {
     return this.events.list(query);
+  }
+
+  @UseGuards(SessionGuard)
+  @Get(':id')
+  @ApiBearerAuth()
+  @ApiOkResponse({
+    type: EventDto,
+    description: 'The event. A draft is visible only to its author.',
+  })
+  @ApiBadRequestResponse({ description: 'The id is not a UUID.' })
+  @ApiNotFoundResponse({
+    description: 'Unknown event, or a draft of another account.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid session.' })
+  @ApiForbiddenResponse({ description: 'Terms of use not accepted.' })
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() userId: number,
+  ): Promise<EventDto> {
+    return this.events.findOne(id, userId);
   }
 }
