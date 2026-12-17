@@ -3,6 +3,19 @@ import { animationKey, type AvatarState } from './animations';
 import { FEET_Y, FRAME_HEIGHT, type Direction } from './layout';
 import { LAYERS, textureKey, type AvatarLook, type LayerId } from './layers';
 
+const SHADOW_KEY = 'avatar-shadow';
+
+/**
+ * L'ombre est une image, dessinée une seule fois pour tout le jeu. Une forme géométrique par avatar
+ * obligerait la carte graphique à interrompre le regroupement des images à chaque personnage.
+ */
+function createShadowTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists(SHADOW_KEY)) return;
+  const graphics = scene.make.graphics({}, false);
+  graphics.fillStyle(0x000000, 0.3).fillEllipse(9, 3, 18, 6).generateTexture(SHADOW_KEY, 18, 6);
+  graphics.destroy();
+}
+
 /**
  * Avatar composé de calques : un conteneur qui regroupe une ombre et un sprite par calque.
  * On déplace, affiche ou trie le conteneur comme un seul objet ; ses enfants suivent.
@@ -21,7 +34,8 @@ export class Avatar extends Phaser.GameObjects.Container {
     this.look = look;
 
     // new … plutôt que scene.add… : l'objet n'est pas posé dans la scène, seulement dans le conteneur.
-    this.add(new Phaser.GameObjects.Ellipse(scene, 0, 0, 18, 6, 0x000000, 0.3)); // ombre au sol
+    createShadowTexture(scene);
+    this.add(new Phaser.GameObjects.Image(scene, 0, 0, SHADOW_KEY)); // ombre au sol
 
     // Ordre d'ajout = ordre d'affichage dans le conteneur : corps, puis tenue, puis cheveux.
     const sprites: Partial<Record<LayerId, Phaser.GameObjects.Sprite>> = {};

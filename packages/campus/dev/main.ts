@@ -1,6 +1,7 @@
 // Banc d'essai : joue le rôle de l'app Expo, qui montera le module de la même façon.
-// L'écran affiché dépend de l'adresse : ?ecran=campus ou ?ecran=creation.
+// L'écran affiché dépend de l'adresse : ?ecran=campus, ?ecran=creation ou ?ecran=mesure.
 import { DEFAULT_LOOK, copyLook, createCampusGame } from '../src';
+import { mountBenchmark } from './benchScreen';
 import { mountHtmlCreator } from './creatorHtml';
 import { openDressingRoom } from './dressingRoom';
 import { showToast } from './toast';
@@ -14,6 +15,7 @@ const screen = new URLSearchParams(location.search).get('ecran');
 function mount(target: HTMLElement): () => void {
   if (screen === 'campus') return mountCampus(target);
   if (screen === 'creation') return mountHtmlCreator(target);
+  if (screen === 'mesure') return mountBenchmark(target);
   return mountMenu(target);
 }
 
@@ -60,6 +62,7 @@ function mountMenu(target: HTMLElement): () => void {
   menu.innerHTML = `
     <a href="?ecran=campus">Campus (carte et déplacements)</a>
     <a href="?ecran=creation">Création d'avatar</a>
+    <a href="?ecran=mesure">Mesure des FPS</a>
   `;
   menu.querySelectorAll('a').forEach((link) => Object.assign(link.style, { color: '#9fd3f0', padding: '10px 0' }));
   target.append(menu);
