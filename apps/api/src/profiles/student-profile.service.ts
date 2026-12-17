@@ -26,6 +26,7 @@ export class StudentProfileService {
         program: { select: { public_id: true, name: true } },
         users: {
           select: {
+            visibility: true,
             email_verified_at: true,
             school: {
               select: {
@@ -55,6 +56,7 @@ export class StudentProfileService {
       program: profile.program
         ? { id: profile.program.public_id, name: profile.program.name }
         : null,
+      visibility: profile.users.visibility,
     };
   }
 
@@ -82,6 +84,12 @@ export class StudentProfileService {
       });
       if (count === 0) {
         throw new NotFoundException(NO_PROFILE);
+      }
+      if (changes.visibility !== undefined) {
+        await tx.users.update({
+          where: { id: userId },
+          data: { visibility: changes.visibility, updated_at: new Date() },
+        });
       }
     });
     return this.get(userId);

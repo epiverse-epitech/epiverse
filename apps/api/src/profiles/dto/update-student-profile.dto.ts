@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -8,7 +9,9 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
+import { VISIBILITIES, type Visibility } from './student-profile.dto';
 
 // Trims text; blank text clears the field, like null.
 const trimToNull = ({ value }: { value: unknown }): unknown => {
@@ -76,4 +79,10 @@ export class UpdateStudentProfileDto {
   @IsOptional()
   @IsUUID()
   programId?: string | null;
+
+  // Not nullable: the column always has a value.
+  @ApiPropertyOptional({ enum: VISIBILITIES })
+  @ValidateIf((o: UpdateStudentProfileDto) => o.visibility !== undefined)
+  @IsIn(VISIBILITIES)
+  visibility?: Visibility;
 }

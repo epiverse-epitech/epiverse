@@ -216,8 +216,8 @@ Module `src/profiles/` (#201). The profile is created empty by the student path;
 
 | Route | Response | When |
 |---|---|---|
-| `GET /api/me/student-profile` | 200 `{ yearLevel, graduationYear, city, bio, school, program }` | Fields are `null` until filled. `school` is `{ id, name, verified }`. |
-| `PATCH /api/me/student-profile` | 200 with the saved profile | Saves only the fields sent; `null` or blank text clears a field. `programId` takes the public id of a program. |
+| `GET /api/me/student-profile` | 200 `{ yearLevel, graduationYear, city, bio, school, program, visibility }` | Fields are `null` until filled. `school` is `{ id, name, verified }`. |
+| `PATCH /api/me/student-profile` | 200 with the saved profile | Saves only the fields sent; `null` or blank text clears a field. `programId` takes the public id of a program; `visibility` takes `public`, `school` or `private`. |
 | | 400 | Year level outside 1 to 8, graduation year outside 2000 to 2100, city over 100 or bio over 2000 characters, unknown field; a program that is unknown, closed or of another school, or an account without school. Nothing is saved. |
 | | 404 | The student path was not chosen. |
 | | 401 / 403 | No valid session, or current terms of use not accepted (see Sessions). |
@@ -243,10 +243,20 @@ Module `src/profiles/` (#201). The profile is created empty by the student path;
 - **Verified** (`school.verified`) means the e-mail address is verified, which proves the account owns an address of that domain.
 - A student chooses a program only among the open programs of their own school (`student_profile.program_id`, checked by the API as the schema asks).
 
+### Visibility (FR-PRO-002)
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/students/{id}` | 200 `{ id, firstName, lastName, yearLevel, graduationYear, city, bio, school, program, interests }` | Another student's profile, never with the e-mail. |
+| | 404 `Unknown student` | Unknown account, not a student, or a profile this account may not see: the same answer, so nothing can be inferred from an id. |
+
+- **Private by default** (`users.visibility`, as the requirement asks: no outside view unless the owner allows it). The owner always sees their own profile.
+- `public`: every logged-in user. `school`: members of the same school whose e-mail is verified, so typing an address of the domain is not enough. `private`: nobody else.
+- One setting covers the whole profile; per-category settings would need new columns (data team).
+
 ### Not done yet
 
 - Skills, experiences and projects: waiting for their tables (data team).
-- Who can see the profile.
 
 ## Mentoring
 

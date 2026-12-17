@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ProgramDto, SchoolDto } from '../../schools/dto/school.dto';
 
+export const VISIBILITIES = ['public', 'school', 'private'] as const;
+export type Visibility = (typeof VISIBILITIES)[number];
+
 export class ProfileSchoolDto extends SchoolDto {
   @ApiProperty({
     description:
@@ -29,4 +32,11 @@ export class StudentProfileDto {
 
   @ApiProperty({ type: ProgramDto, nullable: true })
   program!: ProgramDto | null;
+
+  @ApiProperty({
+    enum: VISIBILITIES,
+    description:
+      'Who sees the profile: public = every logged-in user, school = verified members of the same school, private = nobody else (default).',
+  })
+  visibility!: Visibility;
 }

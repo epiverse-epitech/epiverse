@@ -93,6 +93,7 @@ describe('Student profile (e2e)', () => {
         bio: null,
         school: null,
         program: null,
+        visibility: 'private',
       });
     });
 
@@ -128,6 +129,7 @@ describe('Student profile (e2e)', () => {
         bio: 'Analyste',
         school: null,
         program: null,
+        visibility: 'private',
       };
       expect(response.body).toEqual(expected);
       expect((await getProfile(token).expect(200)).body).toEqual(expected);
