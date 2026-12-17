@@ -274,6 +274,27 @@ Module `src/mentoring/` (#161, requirements FR-MEN-001 to 003). Becoming a mento
 - Two requests sent at the same instant could both pass the open-request check; the risk is a duplicate pending request, not a data leak.
 - Notifications to the mentor and the student are not sent yet (notification centre, #174).
 
+## Administration
+
+Module `src/admin/` (#73, requirement FR-ADM-001). Every route needs the `admin` role: `@RequireRole('admin')` with `@UseGuards(SessionGuard, RolesGuard)` (`src/auth/roles.guard.ts`); other accounts get 403 `This action needs the admin role`.
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/admin/users?q=&page=` | 200 `{ items, page, pageSize, total }` | 50 accounts per page; `q` searches the e-mail and names. Each item: `{ id, email, firstName, lastName, roles, isActive, createdAt }`. |
+| `POST /api/admin/users/{id}/roles` | 200 with the account | `{ role }` gives a role. Already there: nothing changes. |
+| `DELETE /api/admin/users/{id}/roles/{role}` | 200 with the account | Takes a role. Not there: nothing changes. |
+| | 400 | Unknown role, or `student` / `mentor`, which follow the user's own choices. |
+| | 403 | Not admin, or a change of one's own roles: no account gives itself a privilege. |
+| | 404 | Unknown account. |
+
+- **Audit.** Each real change writes `role.granted` or `role.revoked` to `audit_log`: author (`user_id`), date (`created_at`), account (`entity_id`) and `payload: { role, before, after }`.
+- **First admin.** No route creates it. After registering the account, give it the role once in the database. The `admin` role comes with the seed data (`data/fixtures`); on an empty database, add it first with `INSERT INTO role (name) VALUES ('admin');`.
+
+```bash
+docker compose exec postgres psql -U epiverse -d epiverse -c \
+  "INSERT INTO user_role (user_id, role_id) SELECT u.id, r.id FROM users u, role r WHERE lower(u.email) = 'you@example.com' AND r.name = 'admin';"
+```
+
 ## Rate limiting
 
 - Every route accepts `RATE_LIMIT_MAX` requests per client and per route during a window of `RATE_LIMIT_TTL_SECONDS`.
