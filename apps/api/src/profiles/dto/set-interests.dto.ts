@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsInt } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsInt,
+  Max,
+} from 'class-validator';
 
 export const MAX_INTERESTS = 20;
 
@@ -15,5 +21,7 @@ export class SetInterestsDto {
   @ArrayMaxSize(MAX_INTERESTS)
   @ArrayUnique()
   @IsInt({ each: true })
+  // Largest id of an integer column: a larger one would make the query fail.
+  @Max(2_147_483_647, { each: true })
   interestIds!: number[];
 }

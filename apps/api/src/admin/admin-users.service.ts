@@ -48,7 +48,8 @@ export class AdminUsersService {
     query: string | undefined,
     page: number,
   ): Promise<AdminUserPageDto> {
-    const words = query?.trim();
+    // Long search text is cut, to keep the query cheap.
+    const words = query?.trim().slice(0, 100);
     const where: Prisma.usersWhereInput = {
       deleted_at: null,
       ...(words

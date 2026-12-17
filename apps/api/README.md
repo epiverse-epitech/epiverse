@@ -267,7 +267,7 @@ Module `src/mentoring/` (#161, requirements FR-MEN-001 to 003). Becoming a mento
 | `PUT /api/me/mentor-profile` | 200 `{ headline, bio, isAvailable, maxMentees }` | Creates or replaces the sheet and gives the `mentor` role. A theme (`headline`, up to 255) and a description (`bio`, up to 2000) are required. |
 | `GET /api/me/mentor-profile` | 200, or 404 `No mentor profile` | |
 | `DELETE /api/me/mentor-profile` | 204 | Deletes the sheet, its requests and the `mentor` role. To stop for a while, set `isAvailable: false`. |
-| `GET /api/mentors?q=` | 200 `[{ id, firstName, lastName, headline, bio }]` | Available mentors with room left, sorted by last then first name; `q` searches the theme and description. No e-mail. |
+| `GET /api/mentors?q=` | 200 `[{ id, firstName, lastName, headline, bio }]` | Available mentors with room left, sorted by last then first name; `q` searches the theme and description (first 100 characters). No e-mail. Publishing a sheet makes the name visible to logged-in users. |
 | `GET /api/mentors/{id}` | 200, or 404 `Unknown mentor` | Paused, full or unknown mentors answer 404. |
 | `POST /api/mentors/{id}/requests` | 201 with the request | `{ message? }` up to 1000. 403 if the account is not a student, 400 to oneself, 409 if a request is already open or the mentor is full. |
 | `GET /api/me/mentoring-requests` | 200 `{ sent, received }` | Newest first. |
@@ -290,7 +290,7 @@ Module `src/admin/` (#73, requirement FR-ADM-001). Every route needs the `admin`
 
 | Route | Response | When |
 |---|---|---|
-| `GET /api/admin/users?q=&page=` | 200 `{ items, page, pageSize, total }` | 50 accounts per page; `q` searches the e-mail and names. Each item: `{ id, email, firstName, lastName, roles, isActive, createdAt }`. |
+| `GET /api/admin/users?q=&page=` | 200 `{ items, page, pageSize, total }` | 50 accounts per page (page 1 to 10 000); `q` searches the e-mail and names (first 100 characters). Each item: `{ id, email, firstName, lastName, roles, isActive, createdAt }`. |
 | `POST /api/admin/users/{id}/roles` | 200 with the account | `{ role }` gives a role. Already there: nothing changes. |
 | `DELETE /api/admin/users/{id}/roles/{role}` | 200 with the account | Takes a role. Not there: nothing changes. |
 | | 400 | Unknown role; `student` / `mentor`, which follow the user's own choices; `company_rep`, given by approving a recruiter request (see Recruiters). |
@@ -312,7 +312,7 @@ Modules `src/recruiters/` and `src/admin/` (#163). A recruiter account is valida
 | Route | Response | When |
 |---|---|---|
 | `GET /api/companies` | 200 `[{ id, name }]` sorted by name | |
-| `POST /api/me/paths/recruiter` | 200 `{ status: 'pending', company }` | `{ companyId }`. Attaches the account to the company (`users.company_id`) and waits for an admin. |
+| `POST /api/me/paths/recruiter` | 200 `{ status: 'pending', company }` | `{ companyId }`. Attaches the account to the company (`users.company_id`) and waits for an admin. The e-mail address must be verified (403 otherwise), so its domain is proven. |
 | `GET /api/me/paths/recruiter` | 200 `{ status, company }` | `none`, `pending` or `approved`. |
 | | 400 | Unknown company, or an e-mail outside `company.domain` when the company has one. |
 | | 409 | A request is already pending or approved. |

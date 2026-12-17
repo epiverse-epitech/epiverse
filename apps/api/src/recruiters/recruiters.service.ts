@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -29,7 +30,7 @@ export class RecruitersService {
   }
 
   // Attaches the account to the company and waits for an admin. When the company
-  // has an e-mail domain (company.domain), the address must be of that domain.
+  // has an e-mail domain (company.domain), the verified address must be of it.
   async ask(
     userId: number,
     companyPublicId: string,
@@ -37,8 +38,13 @@ export class RecruitersService {
     await this.prisma.$transaction(async (tx) => {
       const user = await tx.users.findUniqueOrThrow({
         where: { id: userId },
-        select: { email: true, company_id: true },
+        select: { email: true, email_verified_at: true, company_id: true },
       });
+      // Without a verified address, anyone could type one of the company's
+      // domain and look legitimate to the admin.
+      if (user.email_verified_at === null) {
+        throw new ForbiddenException('Verify your e-mail address first');
+      }
       if (user.company_id !== null) {
         throw new ConflictException(
           'A recruiter request already exists for this account',

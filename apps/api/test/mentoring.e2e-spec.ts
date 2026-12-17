@@ -343,6 +343,14 @@ describe('Mentoring (e2e)', () => {
       expect(response.body.message).toBe('Unknown mentoring request');
     });
 
+    it('answers 404 for an id too large for the database', async () => {
+      const bob = await mentor('bob');
+
+      const response = await act(bob, 99_999_999_999, 'accept').expect(404);
+
+      expect(response.body.message).toBe('Unknown mentoring request');
+    });
+
     it('answers 409 on a request that is no longer pending', async () => {
       const bob = await mentor('bob');
       const ada = await student('ada');

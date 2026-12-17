@@ -178,6 +178,11 @@ describe('Interests (e2e)', () => {
         { interestIds: Array.from({ length: 21 }, (_, i) => i + 1) },
         'interestIds must contain no more than 20 elements',
       ],
+      [
+        'an id too large for the database',
+        { interestIds: [3_000_000_000] },
+        'each value in interestIds must not be greater than 2147483647',
+      ],
     ])('rejects %s', async (_case, body, message) => {
       const token = await accountWithSession('ada');
 

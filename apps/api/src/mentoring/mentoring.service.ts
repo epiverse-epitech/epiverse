@@ -18,6 +18,11 @@ type Action = 'accept' | 'decline' | 'cancel';
 
 const UNKNOWN_MENTOR = 'Unknown mentor';
 const UNKNOWN_REQUEST = 'Unknown mentoring request';
+
+const MAX_QUERY_LENGTH = 100;
+
+// Largest id of an integer column: a larger one cannot exist.
+const MAX_ID = 2_147_483_647;
 const MENTOR_FULL = 'This mentor does not take new mentees';
 
 // Requests that still bind a mentor and a student.
@@ -117,7 +122,7 @@ export class MentoringService {
 
   // Explicit filter, fixed order by name (FR-MEN-002: no AI ranking).
   async listMentors(query?: string): Promise<MentorDto[]> {
-    const words = query?.trim();
+    const words = query?.trim().slice(0, MAX_QUERY_LENGTH);
     const rows = await this.prisma.mentor_profile.findMany({
       where: {
         ...AVAILABLE,
@@ -224,6 +229,9 @@ export class MentoringService {
     requestId: number,
     action: Action,
   ): Promise<MentoringRequestDto> {
+    if (requestId > MAX_ID) {
+      throw new NotFoundException(UNKNOWN_REQUEST);
+    }
     await this.prisma.$transaction(async (tx) => {
       const asMentor = action !== 'cancel';
       const request = await tx.mentoring_request.findFirst({

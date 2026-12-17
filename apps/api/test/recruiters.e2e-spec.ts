@@ -74,14 +74,17 @@ describe('Recruiter accounts (e2e)', () => {
   const as = (account: Account | undefined, call: request.Test) =>
     account ? call.set('Authorization', `Bearer ${account.token}`) : call;
 
+  // E-mail verified unless told otherwise.
   const account = async (
     email: string,
     roles: string[] = [],
+    verified = true,
   ): Promise<Account> => {
     const token = generateSessionToken();
     const user = await prisma.users.create({
       data: {
         email,
+        email_verified_at: verified ? new Date() : null,
         password_hash: 'not-used-by-these-tests',
         first_name: 'Grace',
         last_name: 'Hopper',
@@ -222,6 +225,15 @@ describe('Recruiter accounts (e2e)', () => {
     expect(response.body.message).toBe(
       'Your e-mail address does not belong to this company',
     );
+  });
+
+  it('refuses an account whose e-mail address is not verified', async () => {
+    const grace = await account(`grace@${COMPANY_DOMAIN}`, [], false);
+
+    const response = await askRecruiter(grace, acme.publicId).expect(403);
+
+    expect(response.body.message).toBe('Verify your e-mail address first');
+    expect((await myRequest(grace)).body.status).toBe('none');
   });
 
   it('refuses an unknown company', async () => {

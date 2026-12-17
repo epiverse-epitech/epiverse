@@ -32,6 +32,9 @@ import {
   GrantRoleDto,
 } from './dto/admin-user.dto';
 
+// Bounds the page so the offset stays small for the database.
+const MAX_PAGE = 10_000;
+
 // Administration of accounts and roles (FR-ADM-001): admin role only.
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -63,7 +66,7 @@ export class AdminUsersController {
   ): Promise<AdminUserPageDto> {
     return this.users.search(
       typeof q === 'string' ? q : undefined,
-      Math.max(page, 1),
+      Math.min(Math.max(page, 1), MAX_PAGE),
     );
   }
 
