@@ -248,6 +248,32 @@ Module `src/profiles/` (#201). The profile is created empty by the student path;
 - Skills, experiences and projects: waiting for their tables (data team).
 - Who can see the profile.
 
+## Mentoring
+
+Module `src/mentoring/` (#161, requirements FR-MEN-001 to 003). Becoming a mentor is voluntary: no approval (FR-MEN-001).
+
+| Route | Response | When |
+|---|---|---|
+| `PUT /api/me/mentor-profile` | 200 `{ headline, bio, isAvailable, maxMentees }` | Creates or replaces the sheet and gives the `mentor` role. A theme (`headline`, up to 255) and a description (`bio`, up to 2000) are required. |
+| `GET /api/me/mentor-profile` | 200, or 404 `No mentor profile` | |
+| `DELETE /api/me/mentor-profile` | 204 | Deletes the sheet, its requests and the `mentor` role. To stop for a while, set `isAvailable: false`. |
+| `GET /api/mentors?q=` | 200 `[{ id, firstName, lastName, headline, bio }]` | Available mentors with room left, sorted by last then first name; `q` searches the theme and description. No e-mail. |
+| `GET /api/mentors/{id}` | 200, or 404 `Unknown mentor` | Paused, full or unknown mentors answer 404. |
+| `POST /api/mentors/{id}/requests` | 201 with the request | `{ message? }` up to 1000. 403 if the account is not a student, 400 to oneself, 409 if a request is already open or the mentor is full. |
+| `GET /api/me/mentoring-requests` | 200 `{ sent, received }` | Newest first. |
+| `POST /api/mentoring-requests/{id}/accept` or `/decline` | 200 | The mentor only. |
+| `POST /api/mentoring-requests/{id}/cancel` | 200 | The student only. |
+| | 404 / 409 | Not a request of this account in that role; not pending any more. |
+
+- **Contact details.** E-mail addresses of both sides are returned only once the request is accepted.
+- **Traced.** Creating, accepting, declining and withdrawing write `mentoring_request.<status>` to `audit_log`, with the account that acted.
+- **Capacity.** `maxMentees` counts accepted requests; a full mentor is hidden and refuses new requests.
+
+### Known limits
+
+- Two requests sent at the same instant could both pass the open-request check; the risk is a duplicate pending request, not a data leak.
+- Notifications to the mentor and the student are not sent yet (notification centre, #174).
+
 ## Rate limiting
 
 - Every route accepts `RATE_LIMIT_MAX` requests per client and per route during a window of `RATE_LIMIT_TTL_SECONDS`.
