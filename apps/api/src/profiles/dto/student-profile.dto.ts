@@ -1,7 +1,16 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { ProgramDto, SchoolDto } from '../../schools/dto/school.dto';
 
-// Fields of the student profile that the student fills in. Empty (null) until
-// then. The school and program link comes with the establishments (#155).
+export class ProfileSchoolDto extends SchoolDto {
+  @ApiProperty({
+    description:
+      'True once the e-mail address is verified: the school comes from its domain.',
+  })
+  verified!: boolean;
+}
+
+// Fields of the student profile. Empty (null) until the student fills them in.
+// The school comes from the e-mail domain; the program is chosen in it (#155).
 export class StudentProfileDto {
   @ApiProperty({ type: Number, nullable: true, example: 3 })
   yearLevel!: number | null;
@@ -14,4 +23,10 @@ export class StudentProfileDto {
 
   @ApiProperty({ type: String, nullable: true })
   bio!: string | null;
+
+  @ApiProperty({ type: ProfileSchoolDto, nullable: true })
+  school!: ProfileSchoolDto | null;
+
+  @ApiProperty({ type: ProgramDto, nullable: true })
+  program!: ProgramDto | null;
 }

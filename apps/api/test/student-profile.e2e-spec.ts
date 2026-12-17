@@ -91,6 +91,8 @@ describe('Student profile (e2e)', () => {
         graduationYear: null,
         city: null,
         bio: null,
+        school: null,
+        program: null,
       });
     });
 
@@ -124,6 +126,8 @@ describe('Student profile (e2e)', () => {
         graduationYear: 2027,
         city: 'Lyon',
         bio: 'Analyste',
+        school: null,
+        program: null,
       };
       expect(response.body).toEqual(expected);
       expect((await getProfile(token).expect(200)).body).toEqual(expected);

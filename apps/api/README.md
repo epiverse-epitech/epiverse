@@ -202,7 +202,7 @@ After registration, the user chooses a path (Soumia's workflow, EPI-42). A new a
 | | 401 / 403 | No valid session, or current terms of use not accepted (see Sessions). |
 
 - The `student` role is seeded by the fixtures; the API creates it if a fresh database does not have it.
-- The role, the link and the profile are written in one transaction.
+- The role, the link, the profile and the school (see Student profile) are written in one transaction.
 
 ### Known limits
 
@@ -216,9 +216,9 @@ Module `src/profiles/` (#201). The profile is created empty by the student path;
 
 | Route | Response | When |
 |---|---|---|
-| `GET /api/me/student-profile` | 200 `{ yearLevel, graduationYear, city, bio }` | Fields are `null` until filled. |
-| `PATCH /api/me/student-profile` | 200 with the saved profile | Saves only the fields sent; `null` or blank text clears a field. |
-| | 400 | Year level outside 1 to 8, graduation year outside 2000 to 2100, city over 100 or bio over 2000 characters, unknown field. |
+| `GET /api/me/student-profile` | 200 `{ yearLevel, graduationYear, city, bio, school, program }` | Fields are `null` until filled. `school` is `{ id, name, verified }`. |
+| `PATCH /api/me/student-profile` | 200 with the saved profile | Saves only the fields sent; `null` or blank text clears a field. `programId` takes the public id of a program. |
+| | 400 | Year level outside 1 to 8, graduation year outside 2000 to 2100, city over 100 or bio over 2000 characters, unknown field; a program that is unknown, closed or of another school, or an account without school. Nothing is saved. |
 | | 404 | The student path was not chosen. |
 | | 401 / 403 | No valid session, or current terms of use not accepted (see Sessions). |
 
@@ -232,9 +232,19 @@ Module `src/profiles/` (#201). The profile is created empty by the student path;
 | | 400 | Not a list of unique whole numbers, more than 20 ids, or an id that does not exist (`Unknown interest: 99`); nothing changes. |
 | | 401 / 403 | No valid session, or current terms of use not accepted. |
 
+### School and program (#155)
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/schools` | 200 `[{ id, name }]` sorted by name | `id` is the public UUID of the school. |
+| `GET /api/schools/{id}/programs` | 200 `[{ id, name }]` sorted by name | Open programs only. 404 for an unknown school, 400 if the id is not a UUID. |
+
+- **Membership.** When the student path is chosen, the account is attached to the school whose `school.domain` is the domain of its e-mail (whole domain, case ignored: `a.epitech.eu` does not match `epitech.eu`). A school already set is kept.
+- **Verified** (`school.verified`) means the e-mail address is verified, which proves the account owns an address of that domain.
+- A student chooses a program only among the open programs of their own school (`student_profile.program_id`, checked by the API as the schema asks).
+
 ### Not done yet
 
-- School and program link, with the check that the student belongs to the school (#155).
 - Skills, experiences and projects: waiting for their tables (data team).
 - Who can see the profile.
 

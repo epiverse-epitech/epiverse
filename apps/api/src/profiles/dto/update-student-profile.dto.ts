@@ -4,6 +4,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -64,4 +65,15 @@ export class UpdateStudentProfileDto {
   @IsString()
   @MaxLength(2000)
   bio?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Public id of an open program of the own school (GET /api/schools/{id}/programs).',
+  })
+  @IsOptional()
+  @IsUUID()
+  programId?: string | null;
 }
