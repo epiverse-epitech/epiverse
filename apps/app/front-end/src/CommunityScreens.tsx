@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import './CommunityScreens.css'
 
-type CommunityPage = 'Ressources' | 'Associations' | 'Mentors' | 'Sessions' | 'Notifications' | 'Recherche'
+type CommunityPage = 'Ressources' | 'Associations' | 'Mentors' | 'Sessions' | 'Notifications' | 'Recherche' | 'Profil'
 
 const resources = [
   { id: 1, title: 'Préparer son entretien technique', type: 'Guide', category: 'Carrière', duration: '15 min', reads: '2,3k', rating: '4.8', icon: '📘', description: 'Prépare les étapes clés de ton entretien : fondamentaux, algorithmes, exemples concrets et questions à poser.' },
@@ -41,7 +41,7 @@ const notifications = [
   { id: 5, icon: '⏰', title: 'Rappel : Tech Career Fair samedi', time: 'Hier · 9 h', group: 'Événements', unread: false },
 ]
 
-export function CommunityScreens({ page }: { page: CommunityPage }) {
+export function CommunityScreens({ page, onNavigate }: { page: CommunityPage; onNavigate: (page: CommunityPage) => void }) {
   const [category, setCategory] = useState('Tous')
   const [resourceQuery, setResourceQuery] = useState('')
   const [selectedResource, setSelectedResource] = useState<(typeof resources)[number] | null>(null)
@@ -58,7 +58,7 @@ export function CommunityScreens({ page }: { page: CommunityPage }) {
   const [sessionDetail, setSessionDetail] = useState<(typeof sessions)[number] | null>(null)
 
   const filteredResources = useMemo(() => resources.filter(item =>
-    (category === 'Tous' || item.category === category) &&
+    (category === 'Tous' || (category === 'Enregistrés' ? saved.includes(item.id) : item.category === category)) &&
     `${item.title} ${item.type}`.toLowerCase().includes(resourceQuery.toLowerCase())), [category, resourceQuery])
   const filteredNotifications = notifications.filter(item => activeFilter === 'Toutes' || item.group === activeFilter)
   const closeRequest = () => { setSelectedRequest(null); setDecision(null); setMessage('') }
@@ -75,7 +75,7 @@ export function CommunityScreens({ page }: { page: CommunityPage }) {
         <h3>1. Maîtrise les fondamentaux</h3><p className="resource-body">Algorithmes, structures de données, complexité — c’est la base de tout entretien technique.</p>
         <button className="community-primary" onClick={() => setSaved(current => current.includes(selectedResource.id) ? current.filter(id => id !== selectedResource.id) : [...current, selectedResource.id])}>{saved.includes(selectedResource.id) ? 'Retirer des sauvegardes' : 'Enregistrer la ressource'}</button>
       </div> : <><div className="community-feature"><span>✦ RECOMMANDÉ POUR TOI</span><h2>Préparer son entretien technique</h2><p>Guide complet · 15 min de lecture</p><button onClick={() => setSelectedResource(resources[0])}>Lire le guide →</button></div>
-        <div className="community-section-title"><h2>Catégories</h2><button onClick={() => setCategory('Tous')}>Tout voir →</button></div>
+        <div className="community-section-title"><h2>Catégories</h2><button onClick={() => setCategory('Tous')}>Tout voir →</button></div><div className="community-chips"><button className={category === 'Tous' ? 'active' : ''} onClick={() => setCategory('Tous')}>Toutes</button><button className={category === 'Enregistrés' ? 'active' : ''} onClick={() => setCategory('Enregistrés')}>♡ Mes sauvegardes ({saved.length})</button></div>
         <div className="category-grid">{categories.map(item => <button key={item.name} className={category === item.name ? 'selected' : ''} onClick={() => setCategory(item.name)}><span>{item.icon}</span><strong>{item.name}</strong><small>{item.count} ressources</small></button>)}</div>
         <div className="community-section-title"><h2>{category === 'Tous' ? 'Populaires cette semaine' : category}</h2><span>{filteredResources.length} ressources</span></div>
         <div className="community-search"><span>⌕</span><input aria-label="Rechercher une ressource" placeholder="Cherche un guide, un cours…" value={resourceQuery} onChange={e => setResourceQuery(e.target.value)} /></div>
@@ -98,7 +98,7 @@ export function CommunityScreens({ page }: { page: CommunityPage }) {
       <header className="community-heading"><div><p className="community-eyebrow">ESPACE MENTOR</p><h1>Bonjour Julien</h1><p>Voici ce qui se passe dans ton espace mentor.</p></div><span className="community-orb">✦</span></header>
       <div className="mentor-hero"><small>NOUVELLES DEMANDES</small><strong>3</strong><p>2 attendent ta réponse depuis hier</p><button onClick={() => setSelectedRequest(requests[0])}>Voir les demandes →</button></div>
       <div className="mentor-stats"><div><strong>23</strong><small>Sessions</small></div><div><strong>★ 4.9</strong><small>Note</small></div><div><strong>11.5</strong><small>Heures</small></div></div>
-      <div className="community-section-title"><h2>Prochaines sessions</h2><button onClick={() => setActiveFilter('Sessions')}>Tout voir →</button></div>
+      <div className="community-section-title"><h2>Prochaines sessions</h2><button onClick={() => onNavigate('Sessions')}>Tout voir →</button></div>
       <div className="resource-list">{requests.slice(0, 2).map(item => <button className="resource-row" key={item.id} onClick={() => setSelectedRequest(item)}><span className="person-avatar">{item.initials}</span><span className="resource-row-copy"><strong>{item.name}</strong><small>{item.topic} · {item.date}</small></span><span className="tomorrow-tag">{item.id === 1 ? 'DEMAIN' : 'JEU.'}</span></button>)}</div>
       {selectedRequest && <div className="community-modal-backdrop" onClick={closeRequest}><section className="community-modal" onClick={e => e.stopPropagation()}><button className="community-modal-close" onClick={closeRequest}>×</button>{decision === 'accept' ? <><div className="modal-avatar">{selectedRequest.initials} ✓</div><h2>Confirmer avec {selectedRequest.name.split(' ')[0]} ?</h2><p>{selectedRequest.date} · {selectedRequest.duration}</p><label>Message (optionnel)<textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="Salut ! J’ai hâte d’en discuter avec toi." /></label><button className="community-primary" onClick={closeRequest}>Accepter la session</button></> : decision === 'decline' ? <><h2>Pourquoi tu déclines ?</h2><p>{selectedRequest.name} recevra ta réponse.</p>{['Pas disponible à ce créneau', 'Hors de mon expertise', 'En pause mentorat', 'Autre'].map(reason => <button key={reason} className={declineReason === reason ? 'reason selected' : 'reason'} onClick={() => setDeclineReason(reason)}>{reason}</button>)}<label>Message pour {selectedRequest.name.split(' ')[0]}<textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="Propose un autre créneau si tu le souhaites." /></label><button className="community-danger" onClick={closeRequest}>Envoyer la réponse</button></> : <><p className="community-eyebrow">DEMANDE DE SESSION</p><div className="request-person"><span className="person-avatar">{selectedRequest.initials}</span><div><strong>{selectedRequest.name}</strong><small>{selectedRequest.school} · {selectedRequest.received}</small></div></div><h3>Session demandée</h3><div className="request-box"><strong>{selectedRequest.topic}</strong><small>{selectedRequest.duration}</small><p>📅 {selectedRequest.date}</p></div><h3>Son message</h3><p className="request-message">“{selectedRequest.message}”</p><button className="community-primary" onClick={() => setDecision('accept')}>Accepter ✦</button><div className="modal-actions"><button className="community-secondary" onClick={() => setDecision('decline')}>Décliner</button><button className="community-secondary" onClick={closeRequest}>Fermer</button></div></>}</section></div>}
     </>}
