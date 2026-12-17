@@ -222,10 +222,21 @@ Module `src/profiles/` (#201). The profile is created empty by the student path;
 | | 404 | The student path was not chosen. |
 | | 401 / 403 | No valid session, or current terms of use not accepted (see Sessions). |
 
+### Interests
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/interests` | 200 `[{ id, label }]` sorted by label | The interests one can choose; they come from the seed data (`data/fixtures`). |
+| `GET /api/me/interests` | 200 `[{ id, label }]` | The interests of the account, any role. |
+| `PUT /api/me/interests` | 200 with the saved list | `{ interestIds: [4, 7] }` replaces the whole list; `[]` clears it. |
+| | 400 | Not a list of unique whole numbers, more than 20 ids, or an id that does not exist (`Unknown interest: 99`); nothing changes. |
+| | 401 / 403 | No valid session, or current terms of use not accepted. |
+
 ### Not done yet
 
 - School and program link, with the check that the student belongs to the school (#155).
-- Skills, projects, interests and who can see the profile.
+- Skills, experiences and projects: waiting for their tables (data team).
+- Who can see the profile.
 
 ## Rate limiting
 
