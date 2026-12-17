@@ -6,6 +6,11 @@ import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { PathsModule } from './paths/paths.module';
+import { ProfilesModule } from './profiles/profiles.module';
+import { SchoolsModule } from './schools/schools.module';
+import { MentoringModule } from './mentoring/mentoring.module';
+import { AdminModule } from './admin/admin.module';
+import { RecruitersModule } from './recruiters/recruiters.module';
 
 @Module({
   imports: [
@@ -19,6 +24,11 @@ import { PathsModule } from './paths/paths.module';
     HealthModule,
     AuthModule,
     PathsModule,
+    ProfilesModule,
+    SchoolsModule,
+    MentoringModule,
+    AdminModule,
+    RecruitersModule,
   ],
 })
 export class AppModule {}

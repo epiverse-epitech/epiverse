@@ -202,13 +202,128 @@ After registration, the user chooses a path (Soumia's workflow, EPI-42). A new a
 | | 401 / 403 | No valid session, or current terms of use not accepted (see Sessions). |
 
 - The `student` role is seeded by the fixtures; the API creates it if a fresh database does not have it.
-- The role, the link and the profile are written in one transaction.
+- The role, the link, the profile and the school (see Student profile) are written in one transaction.
 
 ### Known limits
 
 - Mentor and organization paths need an approval and wait for role requests in the schema (EPI-41). A pending applicant must then see only a waiting page (Soumia).
 - Nothing stops a student from also requesting another path; how roles combine is EPI-93.
 - Two simultaneous first calls on a database without the `student` role could make one of them fail with 500 (unique role name). The fixtures seed the role, so it only concerns an empty database.
+
+## Student profile
+
+Module `src/profiles/` (#201). The profile is created empty by the student path; these routes read and fill it.
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/me/student-profile` | 200 `{ yearLevel, graduationYear, city, bio, school, program, visibility }` | Fields are `null` until filled. `school` is `{ id, name, verified }`. |
+| `PATCH /api/me/student-profile` | 200 with the saved profile | Saves only the fields sent; `null` or blank text clears a field. `programId` takes the public id of a program; `visibility` takes `public`, `school` or `private`. |
+| | 400 | Year level outside 1 to 8, graduation year outside 2000 to 2100, city over 100 or bio over 2000 characters, unknown field; a program that is unknown, closed or of another school, or an account without school. Nothing is saved. |
+| | 404 | The student path was not chosen. |
+| | 401 / 403 | No valid session, or current terms of use not accepted (see Sessions). |
+
+### Interests
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/interests` | 200 `[{ id, label }]` sorted by label | The interests one can choose; they come from the seed data (`data/fixtures`). |
+| `GET /api/me/interests` | 200 `[{ id, label }]` | The interests of the account, any role. |
+| `PUT /api/me/interests` | 200 with the saved list | `{ interestIds: [4, 7] }` replaces the whole list; `[]` clears it. |
+| | 400 | Not a list of unique whole numbers, more than 20 ids, or an id that does not exist (`Unknown interest: 99`); nothing changes. |
+| | 401 / 403 | No valid session, or current terms of use not accepted. |
+
+### School and program (#155)
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/schools` | 200 `[{ id, name }]` sorted by name | `id` is the public UUID of the school. |
+| `GET /api/schools/{id}/programs` | 200 `[{ id, name }]` sorted by name | Open programs only. 404 for an unknown school, 400 if the id is not a UUID. |
+
+- **Membership.** When the student path is chosen, the account is attached to the school whose `school.domain` is the domain of its e-mail (whole domain, case ignored: `a.epitech.eu` does not match `epitech.eu`). A school already set is kept.
+- **Verified** (`school.verified`) means the e-mail address is verified, which proves the account owns an address of that domain.
+- A student chooses a program only among the open programs of their own school (`student_profile.program_id`, checked by the API as the schema asks).
+
+### Visibility (FR-PRO-002)
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/students/{id}` | 200 `{ id, firstName, lastName, yearLevel, graduationYear, city, bio, school, program, interests }` | Another student's profile, never with the e-mail. |
+| | 404 `Unknown student` | Unknown account, not a student, or a profile this account may not see: the same answer, so nothing can be inferred from an id. |
+
+- **Private by default** (`users.visibility`, as the requirement asks: no outside view unless the owner allows it). The owner always sees their own profile.
+- `public`: every logged-in user. `school`: members of the same school whose e-mail is verified, so typing an address of the domain is not enough. `private`: nobody else.
+- One setting covers the whole profile; per-category settings would need new columns (data team).
+
+### Not done yet
+
+- Skills, experiences and projects: waiting for their tables (data team).
+
+## Mentoring
+
+Module `src/mentoring/` (#161, requirements FR-MEN-001 to 003). Becoming a mentor is voluntary: no approval (FR-MEN-001).
+
+| Route | Response | When |
+|---|---|---|
+| `PUT /api/me/mentor-profile` | 200 `{ headline, bio, isAvailable, maxMentees }` | Creates or replaces the sheet and gives the `mentor` role. A theme (`headline`, up to 255) and a description (`bio`, up to 2000) are required. |
+| `GET /api/me/mentor-profile` | 200, or 404 `No mentor profile` | |
+| `DELETE /api/me/mentor-profile` | 204 | Deletes the sheet, its requests and the `mentor` role. To stop for a while, set `isAvailable: false`. |
+| `GET /api/mentors?q=` | 200 `[{ id, firstName, lastName, headline, bio }]` | Available mentors with room left, sorted by last then first name; `q` searches the theme and description (first 100 characters). No e-mail. Publishing a sheet makes the name visible to logged-in users. |
+| `GET /api/mentors/{id}` | 200, or 404 `Unknown mentor` | Paused, full or unknown mentors answer 404. |
+| `POST /api/mentors/{id}/requests` | 201 with the request | `{ message? }` up to 1000. 403 if the account is not a student, 400 to oneself, 409 if a request is already open or the mentor is full. |
+| `GET /api/me/mentoring-requests` | 200 `{ sent, received }` | Newest first. |
+| `POST /api/mentoring-requests/{id}/accept` or `/decline` | 200 | The mentor only. |
+| `POST /api/mentoring-requests/{id}/cancel` | 200 | The student only. |
+| | 404 / 409 | Not a request of this account in that role; not pending any more. |
+
+- **Contact details.** E-mail addresses of both sides are returned only once the request is accepted.
+- **Traced.** Creating, accepting, declining and withdrawing write `mentoring_request.<status>` to `audit_log`, with the account that acted.
+- **Capacity.** `maxMentees` counts accepted requests; a full mentor is hidden and refuses new requests.
+
+### Known limits
+
+- Two requests sent at the same instant could both pass the open-request check; the risk is a duplicate pending request, not a data leak.
+- Notifications to the mentor and the student are not sent yet (notification centre, #174).
+
+## Administration
+
+Module `src/admin/` (#73, requirement FR-ADM-001). Every route needs the `admin` role: `@RequireRole('admin')` with `@UseGuards(SessionGuard, RolesGuard)` (`src/auth/roles.guard.ts`); other accounts get 403 `This action needs the admin role`.
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/admin/users?q=&page=` | 200 `{ items, page, pageSize, total }` | 50 accounts per page (page 1 to 10 000); `q` searches the e-mail and names (first 100 characters). Each item: `{ id, email, firstName, lastName, roles, isActive, createdAt }`. |
+| `POST /api/admin/users/{id}/roles` | 200 with the account | `{ role }` gives a role. Already there: nothing changes. |
+| `DELETE /api/admin/users/{id}/roles/{role}` | 200 with the account | Takes a role. Not there: nothing changes. |
+| | 400 | Unknown role; `student` / `mentor`, which follow the user's own choices; `company_rep`, given by approving a recruiter request (see Recruiters). |
+| | 403 | Not admin, or a change of one's own roles: no account gives itself a privilege. |
+| | 404 | Unknown account. |
+
+- **Audit.** Each real change writes `role.granted` or `role.revoked` to `audit_log`: author (`user_id`), date (`created_at`), account (`entity_id`) and `payload: { role, before, after }`.
+- **First admin.** No route creates it. After registering the account, give it the role once in the database. The `admin` role comes with the seed data (`data/fixtures`); on an empty database, add it first with `INSERT INTO role (name) VALUES ('admin');`.
+
+```bash
+docker compose exec postgres psql -U epiverse -d epiverse -c \
+  "INSERT INTO user_role (user_id, role_id) SELECT u.id, r.id FROM users u, role r WHERE lower(u.email) = 'you@example.com' AND r.name = 'admin';"
+```
+
+## Recruiters
+
+Modules `src/recruiters/` and `src/admin/` (#163). A recruiter account is validated by hand: it has no recruiter right until an admin approves it.
+
+| Route | Response | When |
+|---|---|---|
+| `GET /api/companies` | 200 `[{ id, name }]` sorted by name | |
+| `POST /api/me/paths/recruiter` | 200 `{ status: 'pending', company }` | `{ companyId }`. Attaches the account to the company (`users.company_id`) and waits for an admin. The e-mail address must be verified (403 otherwise), so its domain is proven. |
+| `GET /api/me/paths/recruiter` | 200 `{ status, company }` | `none`, `pending` or `approved`. |
+| | 400 | Unknown company, or an e-mail outside `company.domain` when the company has one. |
+| | 409 | A request is already pending or approved. |
+| `GET /api/admin/recruiter-requests` | 200 `[{ user, company }]` | Admin only; oldest first. |
+| `POST /api/admin/recruiter-requests/{userId}/approve` | 200 | Admin only. Gives `company_rep`. |
+| `POST /api/admin/recruiter-requests/{userId}/reject` | 200 | Admin only. Detaches the company; the account can ask again. |
+| | 403 / 404 | Not admin or one's own request; no pending request for that account. |
+
+- **Inactive until approved.** Pending means attached to a company without the `company_rep` role, so routes that need that role refuse the account.
+- **Audit.** `recruiter.requested` (by the account), `recruiter.approved` and `recruiter.rejected` (by the admin, with `payload: { companyId, before, after }`).
+- `company_rep` is never given through `POST /api/admin/users/{id}/roles`: only by approving a request, so a recruiter always has a company.
 
 ## Rate limiting
 
