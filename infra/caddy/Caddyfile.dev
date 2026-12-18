@@ -12,6 +12,13 @@
 		reverse_proxy api:3000
 	}
 
+	# Campus 2.5D sous /campus/ : le préfixe est retiré avant d'arriver au conteneur, et le build
+	# du campus utilise des chemins relatifs (voir infra/docker/campus.Dockerfile).
+	redir /campus /campus/ 308
+	handle_path /campus/* {
+		reverse_proxy campus:8080
+	}
+
 	handle {
 		reverse_proxy web:8080
 	}

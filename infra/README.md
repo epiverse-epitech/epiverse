@@ -38,10 +38,13 @@ docker compose up -d          # PostgreSQL sur localhost:5432, Redis sur localho
 | Besoin | Commande | Adresse |
 |---|---|---|
 | Voir la base dans le navigateur | `docker compose --profile tools up -d` | http://localhost:8082 (système PostgreSQL, serveur `postgres`, utilisateur `epiverse`, mot de passe `epiverse_dev`, base `epiverse`) |
-| Tout le produit, comme en staging | `docker compose --profile full up -d --build` | http://localhost:8080 (l'API répond sous `/api`) |
+| Tout le produit, comme en staging | `docker compose --profile full up -d --build` | http://localhost:8080 (l'API répond sous `/api`, le campus 2.5D sous `/campus/`) |
+| Le campus 2.5D seul | `docker compose --profile campus up -d --build campus` | http://localhost:8083 |
 | Arrêter (données conservées) | `docker compose down` | |
 | Voir la base de l'IA | MongoDB Compass ou `mongosh` | `mongodb://epiverse:epiverse_dev@localhost:27017/epiverse_ai?authSource=admin` |
 | Repartir d'une base vide | `docker compose down -v` | |
+
+Tant que `apps/app` n'a pas de `package.json`, l'image web du profil `full` sert une page d'accueil provisoire avec les liens vers le campus et l'état de l'API, au lieu de faire échouer le lancement. Elle laisse la place à l'export Expo dès que l'app existe ; le déploiement ne publie jamais cette page.
 
 Par rôle :
 
