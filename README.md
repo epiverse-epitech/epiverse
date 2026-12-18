@@ -2,11 +2,13 @@
 
 EpiVerse réunit les activités du campus dans une application étudiante. On pourra y rejoindre un événement, trouver un mentor ou retrouver des amis dans un campus virtuel.
 
-**[Mes tâches](https://github.com/epiverse-epitech/epiverse/issues?q=is%3Aissue+is%3Aopen+assignee%3A%40me)** · **[Fonctionnalités](docs/pilotage/exigences-MVP.md)** · **[Lancer le projet](#installation-locale)** · **[Suivi Epitech](reporting/README.md)**
+**[Mes tâches](https://github.com/epiverse-epitech/epiverse/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22type%3Atache%22%20assignee%3A%40me)** · **[Fonctionnalités](docs/pilotage/exigences-MVP.md)** · **[Lancer le projet](#installation-locale)** · **[Suivi Epitech](reporting/README.md)**
 
 ## Où en est le projet ?
 
 Sur [develop](https://github.com/epiverse-epitech/epiverse/tree/develop), tu peux tester l’inscription via l’API et explorer le prototype du campus séparément. L’interface et la connexion des deux restent en cours d’intégration.
+
+[Priorités de l’équipe](https://github.com/epiverse-epitech/epiverse/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22type%3Atache%22%20label%3A%22prio%3AP0%22) · [Qui fait quoi ?](docs/pilotage/README.md)
 
 Pour contribuer, pars de `develop`. Indique ton avancement dans ton ticket et ajoute le lien vers ta [pull request](https://github.com/epiverse-epitech/epiverse/pulls) pour la relecture.
 
