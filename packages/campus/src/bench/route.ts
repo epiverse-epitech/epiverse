@@ -1,7 +1,7 @@
 // Trajets fixes de la scène de mesure. La position ne dépend que du temps écoulé, jamais du nombre
 // d'images : un appareil lent et un appareil rapide jouent exactement le même scénario.
 
-/** Centre des trajets, en pixels du monde : la fontaine de la place. */
+/** Centre des trajets, en pixels du monde : sur le parvis (carte de 640 × 480), entre les massifs. */
 export const ROUTE_CENTER = { x: 480, y: 320 } as const;
 /** Vitesse de marche, comme l'avatar du campus. */
 const SPEED = 80;
@@ -16,7 +16,7 @@ export interface RoutePoint {
 
 /**
  * Position de l'avatar numéro index (sur count) après seconds secondes. Chaque avatar fait le tour
- * d'un rectangle autour de la fontaine, dans le sens des aiguilles d'une montre. Les rectangles
+ * d'un rectangle autour de ce centre, dans le sens des aiguilles d'une montre. Les rectangles
  * restent assez petits pour que tout le monde soit visible sur un téléphone au zoom ×1.
  */
 export function routeAt(index: number, count: number, seconds: number): RoutePoint {
