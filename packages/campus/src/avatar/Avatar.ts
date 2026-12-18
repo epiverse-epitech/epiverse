@@ -4,6 +4,24 @@ import { acquireLook, releaseLook } from './compose';
 import { AVATAR_SCALE, AVATAR_WIDTH, type Direction } from './layout';
 import type { AvatarLook } from './layers';
 
+const SHADOW_KEY = 'avatar-shadow';
+const SHADOW_WIDTH = AVATAR_WIDTH + 2;
+const SHADOW_HEIGHT = 5;
+
+/**
+ * L'ombre est une image, dessinée une seule fois pour tout le jeu. Une forme géométrique par avatar
+ * obligerait la carte graphique à interrompre le regroupement des images à chaque personnage.
+ */
+function createShadowTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists(SHADOW_KEY)) return;
+  const graphics = scene.make.graphics({}, false);
+  graphics
+    .fillStyle(0x000000, 0.3)
+    .fillEllipse(SHADOW_WIDTH / 2, SHADOW_HEIGHT / 2, SHADOW_WIDTH, SHADOW_HEIGHT)
+    .generateTexture(SHADOW_KEY, SHADOW_WIDTH, SHADOW_HEIGHT);
+  graphics.destroy();
+}
+
 /**
  * Avatar : un conteneur qui regroupe une ombre et un sprite. Le sprite affiche la tenue composée
  * (corps et vêtements teintés dans une seule texture, voir compose.ts) : les calques ne peuvent
@@ -24,7 +42,8 @@ export class Avatar extends Phaser.GameObjects.Container {
     super(scene, x, y);
 
     // new … plutôt que scene.add… : l'objet n'est pas posé dans la scène, seulement dans le conteneur.
-    this.add(new Phaser.GameObjects.Ellipse(scene, 0, 0, AVATAR_WIDTH + 2, 5, 0x000000, 0.3)); // ombre au sol
+    createShadowTexture(scene);
+    this.add(new Phaser.GameObjects.Image(scene, 0, 0, SHADOW_KEY)); // ombre au sol
 
     this.texture = acquireLook(scene, look);
     this.sprite = new Phaser.GameObjects.Sprite(scene, 0, 0, this.texture, 'idle/down');
