@@ -1,0 +1,36 @@
+/*
+ * Design tokens — the shared visual language from the mobile reference.
+ *
+ * New components should consume these variables instead of hard-coded hex
+ * values. The legacy rules in `app.css` still carry literal colours; migrating
+ * them onto these tokens is a follow-up, done surface by surface.
+ */
+:root {
+  /* Brand palette: navy / cyan / light blue. */
+  --color-navy: #0d2546;
+  --color-navy-600: #1d3b70;
+  --color-navy-700: #1c3c73;
+  --color-ink: #24354c;
+  --color-cyan: #41cef5;
+  --color-cyan-600: #39c9f0;
+  --color-sky: #eff8fd;
+
+  /* Surfaces and lines. */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f6fbfe;
+  --color-border: #d6e8f5;
+
+  /* Text. */
+  --color-text: #24354c;
+  --color-text-muted: #78899e;
+  --color-text-subtle: #8fa2b7;
+
+  /* Shape. */
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --radius-pill: 24px;
+
+  /* Typography. */
+  --font-sans: 'Inter', 'Segoe UI', Arial, sans-serif;
+}
