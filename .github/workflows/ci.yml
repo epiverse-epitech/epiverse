@@ -202,9 +202,8 @@ jobs:
         run: npm ci
       - name: Vérification des types
         run: npm run typecheck
-      # Le script test arrive avec la #205 : d'ici là, l'étape ne lance rien.
       - name: Tests
-        run: npm run test --if-present
+        run: npm run test
       - name: Build de production (Vite)
         run: npm run build
       - name: Audit des dépendances de production (faille élevée ou critique = bloquant)
