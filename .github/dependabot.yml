@@ -19,6 +19,16 @@ updates:
       mineures-et-correctifs:
         update-types: [minor, patch]
 
+  - package-ecosystem: npm
+    directory: /packages/campus
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+
   - package-ecosystem: docker
     directory: /infra/docker
     target-branch: develop
