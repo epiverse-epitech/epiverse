@@ -47,6 +47,8 @@ curl http://localhost:3000/api/health
 
 Local PostgreSQL and Redis are started from the repository root with Docker Compose; see `infra/README.md`, section 1.
 
+Mock data (`data/fixtures/`): run `npx prisma migrate deploy` **first**, then the fixtures script. It sees that the tables exist and only fills them. In the other order, the script creates the tables from `schema.sql` and the migrations then fail: see Database below.
+
 ## Configuration
 
 The API validates its environment on startup and **refuses to start** if a variable is missing or invalid, listing every problem at once:
@@ -82,10 +84,18 @@ const port = config.get('PORT', { infer: true }); // typed as number
 ## Database
 
 - `prisma/schema.prisma` describes the tables for the Prisma client; `prisma/migrations/` holds the SQL applied to every database.
-- `0_init` is a copy of `docs/database/schema.sql`: Prisma cannot express pgvector columns, check constraints, expression indexes (such as the case-insensitive unique email) or comments, so the first migration keeps the original SQL.
+- `0_init` is the first version of `docs/database/schema.sql`; `schema.sql` also includes every later migration. Prisma cannot express pgvector columns, check constraints, expression indexes (such as the case-insensitive unique email) or comments, so the first migration keeps the original SQL.
 - Code reaches the database through `PrismaService` (`src/prisma/`), which is global: inject it in any module.
 - Changing the schema: edit `schema.prisma`, run `npx prisma migrate dev --name <change>`, review the generated SQL, commit both.
-- A database that already has the tables (loaded from `schema.sql` by hand) is marked as migrated once with `npx prisma migrate resolve --applied 0_init`.
+- A database that already has the tables, loaded from `schema.sql` by hand or by the fixtures script, makes `migrate deploy` fail (`P3005`). Mark each migration as applied once, then deploy:
+
+  ```bash
+  npx prisma migrate resolve --applied 0_init
+  npx prisma migrate resolve --applied 20261106120000_add_user_cgu_acceptance
+  npx prisma migrate deploy  # "No pending migrations to apply"
+  ```
+
+  Marking only `0_init` is not enough: the next migration fails because its table already exists. If a migration already shows as failed (`P3009`), mark it as applied in the same way.
 - Prisma is pinned to an exact version (7.10.1). Upgrading is a dedicated change, done only on a stable release.
 
 ## Scripts
