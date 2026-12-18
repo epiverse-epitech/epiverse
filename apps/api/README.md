@@ -131,7 +131,9 @@ Each business domain gets its own Nest module (`auth`, `users`, `events`, …), 
 - Passwords are never stored, logged or returned: only their Argon2id hash is kept, through `PasswordService` (`src/security/`).
 - Settings: 19 MiB of memory, 2 iterations, 1 thread (OWASP minimum for Argon2id). They are written in the code so that a library update cannot lower them; each hash stores its own settings and salt.
 - `verify(password, hash)` returns `false` for a wrong password and for an unreadable hash; it never throws.
-- Every DTO field that receives a new password uses `@IsPassword()`: 8 to 128 characters, at least one uppercase letter and one digit. The upper limit keeps hashing cost bounded.
+- Every DTO field that receives a new password uses `@IsPassword()`: 15 to 128 characters, spaces and passphrases allowed, no required uppercase letter or digit (NIST SP 800-63B). The upper limit keeps hashing cost bounded. Existing passwords are not affected.
+- Passwords are normalized to Unicode NFKC before hashing and checking, so the same accented password typed on another device still matches.
+- Not covered yet: checking against a list of breached or common passwords, and multi-factor authentication.
 
 ## Accounts
 
@@ -240,7 +242,3 @@ Defined in `infra/README.md`, section 2:
 
 - Code, tests, comments, error messages and commit messages are written in English.
 - Branches `feature/<ticket>-<topic>`, `fix/…`, `docs/…`; commits `type(scope): message`; pull requests to `develop` with a green CI and a review (DOC-013).
-
-## Politique de mots de passe
-
-Pour un mot de passe utilisé comme facteur unique, la validation exige **15 à 128 caractères** et accepte les espaces et phrases de passe, sans règle obligatoire de majuscule ou de chiffre (NIST SP 800-63B-4). **Attention :** cette validation ne remplace pas la comparaison à une liste de mots de passe compromis/fréquents, ni l'anti-abus et l'authentification multifacteur : ces contrôles doivent être ajoutés avec les flux d'inscription/connexion (issue #18). Les mots de passe existants ne sont pas modifiés par ce changement de DTO.
