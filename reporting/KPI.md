@@ -17,6 +17,18 @@ Cette série mesure **l'activité d'intégration**, **pas** la réalisation du M
 
 **Limite :** le job Expo était `skipped` : aucune déduction sur le frontend.
 
+## KPI 3 — installation à froid : durée et PDR
+| Date | Procédure (révision) | Exécutant | Durée | PDR | Résultat |
+|---|---|---|---:|---:|---|
+| 18/12/2026 | README de `main`, « Installation locale » : API (`81d15c6`) | Baye | 54 s | 0 % | Réussi |
+| 18/12/2026 | README de la PR #211, « Démarrer » : produit complet avec Docker (`565e7bc`) | Baye | 1 min 27 s | 75 % | Réussi |
+| 18/12/2026 | README de `develop`, « Démarrer » (`81d15c6`) | Baye | — | 200 % | Échec : produit non lancé |
+| À faire | README de `main`, « Installation locale » | Un membre qui n'a pas écrit la procédure | | | |
+
+PDR = actions non prescrites / actions prescrites × 100 ; règles et détail des actions dans [Installation à froid](Installation-a-froid.md).
+
+**Limite :** sur un portable, le premier lancement sera plus long : les images du produit complet occupent environ 3 Go sur le disque.
+
 ## KPI produit à instrumenter
 | KPI | Cible de test proposée | Conditions à consigner |
 |---|---|---|
