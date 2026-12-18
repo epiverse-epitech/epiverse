@@ -2,7 +2,7 @@
 
 **Exigence :** sujet BUILD v4.1.1, « Installation à froid par un tiers » : clone, configuration, installation, build et exécution depuis le README, sur un environnement propre, avec auteur, date, durée, erreurs et révision (voir `docs/programme/plan-de-realisation.md` sur `develop`). Ticket #179. Responsable : Baye.
 
-**État au 18/12/2026 : trois répétitions faites.** Les répétitions ci-dessous ont été exécutées commande par commande (Baye).
+**État au 18/12/2026 : trois répétitions faites et une installation par un tiers rapportée (T1).** Les répétitions ci-dessous ont été exécutées commande par commande (Baye).
 
 ## Règles de mesure, figées pour tous les essais
 
@@ -21,7 +21,10 @@
 | R1 | 18/12/2026 | Baye | README de la PR #211, « Démarrer », produit complet avec Docker — `565e7bc` | 1 min 27 s | 4 | 3 | 75 % | Réussi |
 | R2 | 18/12/2026 | Baye | README de `develop`, « Démarrer » — `81d15c6` | 14 s jusqu'à l'échec | 2 | 4 | 200 % | **Échec** : produit non lancé |
 | R3 | 18/12/2026 | Baye | README de `main`, « Installation locale », API — `develop` `81d15c6` | 54 s | 12 | 0 | 0 % | Réussi |
-| T1 | À faire | Un membre qui n'a pas écrit la procédure | README de `main`, « Installation locale » | | | | | |
+| T1 | Rapporté le 18/12/2026 | Belaid | README de `main`, « Installation locale », API, sous macOS | ≈ 10 min | 12 | Aucune signalée | 0 % (déclaré) | Réussi, sans erreur |
+| T2 | À faire | Belaid, dans un dossier neuf, chrono en main | README de `main`, « Installation locale » | | | | | |
+
+**T1 :** installation faite par Belaid avant le 18/12 et rapportée le 18/12 : API lancée sans erreur en 10 minutes environ, sous macOS. La révision et le détail des actions n'ont pas été relevés : l'essai T2 les relèvera.
 
 **Environnement des répétitions :** machine Linux du cloud (2 cœurs, 7 Go de mémoire), Git, Docker 29.9 avec Compose 5.7, Node 24.23 et npm 10.9. R1 et R3 partent d'un Docker sans aucune image ; R3 part aussi d'un cache npm vide. R2 a tourné juste après R1 : ses images étaient déjà en cache, sa durée n'est donc pas comparable.
 
