@@ -1,6 +1,6 @@
 // Calculs de cadrage partagés par la caméra du campus et l'aperçu de création.
 import Phaser from 'phaser';
-import { FRAME_HEIGHT, FRAME_WIDTH } from '../avatar/layout';
+import { AVATAR_HEIGHT, AVATAR_SCALE, AVATAR_WIDTH } from '../avatar/layout';
 
 /** Rectangle en pixels de l'écran (ceux du canvas). */
 export interface Rect {
@@ -29,8 +29,13 @@ export function scrollToShow(
   };
 }
 
-/** Plus grand zoom entier où un avatar tient dans la zone, avec de la marge. */
+/**
+ * Plus grand zoom où un avatar tient dans la zone, avec de la marge. Il est arrondi pour qu'un
+ * pixel du dessin couvre un nombre entier de pixels de l'écran (zoom × AVATAR_SCALE entier) :
+ * sinon certains pixels du personnage seraient plus larges que d'autres.
+ */
 export function fitAvatarZoom(area: Rect, min: number, max: number): number {
-  const zoom = Math.floor(Math.min(area.width / (FRAME_WIDTH * 2), area.height / (FRAME_HEIGHT * 1.4)));
-  return Phaser.Math.Clamp(zoom, min, max);
+  const step = 1 / AVATAR_SCALE;
+  const fit = Math.min(area.width / (AVATAR_WIDTH * 3), area.height / (AVATAR_HEIGHT * 1.8));
+  return Phaser.Math.Clamp(Math.floor(fit / step) * step, min, max);
 }

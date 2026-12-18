@@ -66,14 +66,14 @@ export function createCampusGame(parent: HTMLElement, options: CampusGameOptions
 
   const game = new Phaser.Game({
     // WebGL uniquement : les téléphones visés le gèrent tous, et le rendu Canvas est déprécié en
-    // Phaser 4 (il ignorerait aussi la teinte qui sert à changer les couleurs de l'avatar).
+    // Phaser 4.
     type: Phaser.WEBGL,
     parent: root,
     backgroundColor: '#1b2333',
     // Graphismes en pixel art : agrandis sans flou (pas d'anticrénelage, pixels arrondis)
     pixelArt: true,
-    // Sur Android et iOS, Phaser limite par défaut chaque lot de dessin à une seule texture : le
-    // corps, la tenue et les cheveux de chaque avatar partent alors un par un, et la carte graphique
+    // Sur Android et iOS, Phaser limite par défaut chaque lot de dessin à une seule texture : la
+    // tenue composée et l'ombre de chaque avatar partent alors un par un, et la carte graphique
     // reçoit bien plus d'ordres. On le laisse regrouper plusieurs textures, comme sur ordinateur.
     render: { autoMobileTextures: false },
     // Pas de son pour l'instant : Phaser ne crée pas de contexte audio (le navigateur

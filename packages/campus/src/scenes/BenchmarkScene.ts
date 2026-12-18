@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Avatar } from '../avatar/Avatar';
-import { createAllAvatarAnimations, preloadAvatarSheets } from '../avatar/assets';
+import { preloadAvatarSheets } from '../avatar/assets';
 import { PRESETS } from '../avatar/catalog';
 import { DEFAULT_LOOK } from '../avatar/layers';
 import { ROUTE_CENTER, routeAt } from '../bench/route';
@@ -29,7 +29,6 @@ export class BenchmarkScene extends Phaser.Scene {
   }
 
   create(): void {
-    createAllAvatarAnimations(this.anims);
     drawPlaceholderMap(this, BENCHMARK_ZOOM);
     this.elapsed = 0;
     this.avatars = Array.from({ length: this.count }, (_, index) => {

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Avatar } from '../avatar/Avatar';
-import { createAllAvatarAnimations, preloadAvatarSheets } from '../avatar/assets';
-import { FRAME_HEIGHT, TURN_AROUND } from '../avatar/layout';
+import { preloadAvatarSheets } from '../avatar/assets';
+import { AVATAR_WIDTH, BODY_CENTER, TURN_AROUND, TURN_STEP_MS } from '../avatar/layout';
 import type { AvatarLook } from '../avatar/layers';
 import { fitAvatarZoom, scrollToShow } from '../camera/framing';
 import { SET_LOOK } from '../events';
@@ -10,12 +10,9 @@ export interface CreatorPreviewOptions {
   look: AvatarLook;
 }
 
-/** Hauteur du milieu du corps au-dessus des pieds. */
-const BODY_CENTER = FRAME_HEIGHT / 2 - 4;
-
 /**
- * Aperçu de l'écran de création : l'avatar en grand, qui marche sur place en changeant de
- * direction toutes les 1,5 s. Il change d'apparence quand l'app (ou l'interface Phaser) envoie
+ * Aperçu de l'écran de création : l'avatar en grand, qui marche sur place en tournant sur
+ * lui-même (8 directions). Il change d'apparence quand l'app (ou l'interface Phaser) envoie
  * une nouvelle apparence sur le bus d'événements du jeu.
  */
 export class CreatorPreviewScene extends Phaser.Scene {
@@ -33,12 +30,10 @@ export class CreatorPreviewScene extends Phaser.Scene {
   }
 
   create(): void {
-    createAllAvatarAnimations(this.anims);
-
-    this.add.ellipse(0, 0, 44, 14, 0x2a3b55); // socle sous l'avatar
+    this.add.ellipse(0, 0, AVATAR_WIDTH * 2, 8, 0x2a3b55); // socle sous l'avatar
     this.avatar = new Avatar(this, 0, 0, this.options.look).walk('down');
     this.time.addEvent({
-      delay: 1500,
+      delay: TURN_STEP_MS,
       loop: true,
       callback: () => {
         this.turn = (this.turn + 1) % TURN_AROUND.length;

@@ -1,7 +1,15 @@
 import Phaser from 'phaser';
 import { Avatar } from '../avatar/Avatar';
-import { createAllAvatarAnimations, preloadAvatarSheets } from '../avatar/assets';
-import { FRAME_HEIGHT, FRAME_WIDTH, TURN_AROUND, type Direction } from '../avatar/layout';
+import { preloadAvatarSheets } from '../avatar/assets';
+import {
+  AVATAR_HEIGHT,
+  AVATAR_WIDTH,
+  BODY_CENTER,
+  DIRECTIONS,
+  TURN_AROUND,
+  TURN_STEP_MS,
+  type Direction,
+} from '../avatar/layout';
 import { DEFAULT_LOOK, type AvatarLook } from '../avatar/layers';
 import { CameraController, MAX_ZOOM } from '../camera/CameraController';
 import type { Rect } from '../camera/framing';
@@ -13,8 +21,6 @@ import { MAP_HEIGHT, MAP_WIDTH, SPAWN, TILE, buildingAt, drawPlaceholderMap } fr
 const SPEED = 80;
 /** Marge entre l'avatar et le bord de la carte. */
 const MARGIN = TILE;
-/** Hauteur du milieu du corps au-dessus des pieds : c'est ce point que la caméra vise. */
-const BODY_CENTER = FRAME_HEIGHT / 2 - 4;
 /** Taille minimale d'une cible tactile, en pixels d'écran. */
 const TOUCH_TARGET = 44;
 
@@ -57,8 +63,6 @@ export class AvatarScene extends Phaser.Scene {
   }
 
   create(): void {
-    createAllAvatarAnimations(this.anims);
-
     // Résolution des textes = zoom maximal : ils restent nets au plus près
     drawPlaceholderMap(this, MAX_ZOOM);
     this.avatar = new Avatar(this, SPAWN.x, SPAWN.y, this.initialLook);
@@ -210,7 +214,7 @@ export class AvatarScene extends Phaser.Scene {
     let turn = 0;
     this.avatar.walk('down');
     this.dressingTurn = this.time.addEvent({
-      delay: 1500,
+      delay: TURN_STEP_MS,
       loop: true,
       callback: () => {
         turn = (turn + 1) % TURN_AROUND.length;
@@ -293,8 +297,8 @@ export class AvatarScene extends Phaser.Scene {
   private isOnAvatar(x: number, y: number): boolean {
     const minHalf = TOUCH_TARGET / 2 / this.cameras.main.zoom;
     return (
-      Math.abs(x - this.avatar.x) < Math.max(FRAME_WIDTH / 2, minHalf) &&
-      Math.abs(y - (this.avatar.y - BODY_CENTER)) < Math.max(FRAME_HEIGHT / 2, minHalf)
+      Math.abs(x - this.avatar.x) < Math.max(AVATAR_WIDTH / 2, minHalf) &&
+      Math.abs(y - (this.avatar.y - BODY_CENTER)) < Math.max(AVATAR_HEIGHT / 2, minHalf)
     );
   }
 
@@ -307,8 +311,12 @@ export class AvatarScene extends Phaser.Scene {
   }
 }
 
-/** Direction dominante d'un écart : horizontale ou verticale, selon la plus grande. */
+/**
+ * Direction la plus proche d'un écart, parmi les 8. L'angle se mesure depuis la droite, dans le
+ * sens des aiguilles d'une montre (l'axe y descend à l'écran) ; chaque direction couvre 45°.
+ * DIRECTIONS commence au sud (+2 huitièmes) et tourne dans l'autre sens : indice = 2 − huitième.
+ */
 function directionOf(dx: number, dy: number): Direction {
-  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
-  return dy > 0 ? 'down' : 'up';
+  const eighth = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)); // de -4 à 4, 0 = droite, 2 = bas
+  return DIRECTIONS[(((2 - eighth) % 8) + 8) % 8] ?? 'down';
 }
