@@ -31,6 +31,8 @@ Pour réinitialiser explicitement des bases **locales jetables uniquement** : `p
 - Branches `feature/<ticket>-<sujet>`, `fix/…`, `docs/…`.
 - Commits `type(scope): message`, ex. `feat(events): ajouter le filtre date`.
 
+Pour le front-end web : `cd apps/app/front-end`, `npm ci`, puis `npm run dev`.
+Voir [apps/app/front-end/README.md](apps/app/front-end/README.md) pour les commandes et le périmètre.
 
 ## Réalisation professionnelle et état du produit
 
